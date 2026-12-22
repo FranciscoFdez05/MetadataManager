@@ -1,5 +1,4 @@
 using System.Globalization;
-using MetadataManager.Models;
 using MetadataManager.Resources;
 using MetadataManager.Services;
 
@@ -7,13 +6,23 @@ namespace MetadataManager
 {
     public partial class MainForm
     {
-        private async void OnCleanRequested(object? sender, EventArgs e)
+        private async void OnCleanRequested(object? sender, EventArgs e) => await CleanSelectedAsync(null).ConfigureAwait(true);
+
+        private async void OnSelectiveCleanRequested(object? sender, EventArgs e)
         {
             if (_isBusy) return;
 
-            var targets = SelectedItems.Where(item => (item.Tag as FileEntry)?.IsFile == true).ToList();
+            using var dialog = new SelectiveCleanForm();
+            if (dialog.ShowDialog(this) == DialogResult.OK) await CleanSelectedAsync(dialog.Kinds).ConfigureAwait(true);
+        }
 
-            if (targets.Count == 0)
+        /// <param name="kinds">Tipos de datos que se quitan; null los quita todos.</param>
+        private async Task CleanSelectedAsync(IReadOnlySet<PrivacyKind>? kinds)
+        {
+            if (_isBusy) return;
+            var paths = SelectedFilePaths();
+
+            if (paths.Count == 0)
             {
                 MessageBox.Show(this, Strings.MsgSelectFileToClean, Strings.TitleClean,
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -21,69 +30,45 @@ namespace MetadataManager
             }
 
             var options = _settings.ToCleanOptions();
-
-            string engine = options.UseExifTool && ExifTool.IsAvailable
-                ? Strings.MsgCleanExifTool
-                : Strings.MsgCleanNoExifTool;
-
-            string mode = options.OutputMode switch
-            {
-                CleanOutputMode.Backup => Strings.MsgModeBackup,
-                CleanOutputMode.Copy => Strings.MsgModeCopy,
-                _ => Strings.MsgModeOverwrite
-            };
-
-            var confirmation = MessageBox.Show(this,
-                string.Format(CultureInfo.CurrentCulture, Strings.MsgCleanConfirm, targets.Count, engine, mode),
-                Strings.TitleClean, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
-
-            if (confirmation != DialogResult.Yes) return;
-
-            _operationCancellation?.Dispose();
-            _operationCancellation = new CancellationTokenSource();
-            CancellationToken token = _operationCancellation.Token;
-
-            var results = new CleanResult?[targets.Count];
-            int completed = 0;
-
-            SetBusy(true, targets.Count);
-            SetStatus(string.Format(CultureInfo.CurrentCulture, Strings.StatusCleaning,
-                (targets[0].Tag as FileEntry)?.DisplayName, 1, targets.Count));
-
-            // Varios archivos a la vez: cada uno espera sobre todo al disco o a su proceso de ExifTool.
-            using var throttle = new SemaphoreSlim(CleanParallelism);
-
-            async Task CleanOneAsync(ListViewItem item, int index)
-            {
-                if (item.Tag is not FileEntry file) return;
-
-                await throttle.WaitAsync(token).ConfigureAwait(true);
-
-                try
-                {
-                    // Task.Run: la preparación de la copia y la lectura de la orientación también tocan el disco.
-                    string path = file.Path;
-                    results[index] = await Task.Run(() => MetadataCleaner.CleanAsync(path, options, token), token).ConfigureAwait(true);
-                }
-                finally
-                {
-                    throttle.Release();
-                }
-
-                // De vuelta en el hilo de la interfaz: el contador no necesita sincronización.
-                RefreshListItem(item);
-                completed++;
-                statusProgress.Value = Math.Min(completed, statusProgress.Maximum);
-                SetStatus(string.Format(CultureInfo.CurrentCulture, Strings.StatusCleaning, file.DisplayName, completed, targets.Count));
-            }
+            options.Kinds = kinds;
+            if (!CleanPrompt.Confirm(this, paths.Count, options)) return;
 
             try
             {
-                await Task.WhenAll(targets.Select(CleanOneAsync)).ConfigureAwait(true);
-            }
-            catch (OperationCanceledException)
-            {
-                SetStatus(Strings.StatusCleanCancelled);
+                var token = await BeginOperationAsync(paths.Count).ConfigureAwait(true);
+                SetStatus(string.Format(CultureInfo.CurrentCulture, Strings.StatusCleaning, Path.GetFileName(paths[0]), 0, paths.Count));
+
+                int completed = 0;
+                var progress = new Progress<CleanResult>(result =>
+                {
+                    if (!_isBusy) return;
+                    statusProgress.Value = Math.Min(++completed, statusProgress.Maximum);
+                    SetStatus(string.Format(CultureInfo.CurrentCulture, Strings.StatusCleaning, Path.GetFileName(result.Path), completed, paths.Count));
+                });
+
+                var results = await Task.Run(() => CleanBatch.RunAsync(paths, options, progress, token)).ConfigureAwait(true);
+
+                _undo.Push(kinds is null ? Strings.TitleClean : Strings.TitleSelective, CleanBatch.BuildUndo(results));
+                SetBusy(false, 0);
+                RefreshItems(results.Select(result => result.Path));
+
+                // En modo copia el archivo limpio es nuevo: se añade a la lista al terminar.
+                var created = results
+                    .Where(result => result.Success && !string.Equals(result.OutputPath, result.Path, StringComparison.OrdinalIgnoreCase))
+                    .Select(result => result.OutputPath)
+                    .ToList();
+
+                if (created.Count > 0) await AddPathsAsync(created).ConfigureAwait(true);
+                await LoadSelectedMetadataAsync().ConfigureAwait(true);
+
+                // La recarga escribe su propio estado: el de la limpieza se pone al final.
+                SetStatus(token.IsCancellationRequested
+                    ? Strings.StatusCleanCancelled
+                    : string.Format(CultureInfo.CurrentCulture, Strings.StatusCleanDone, CleanResultForm.Summarize(results)));
+
+                if (results.Count == 0) return;
+                using var report = new CleanResultForm(results);
+                report.ShowDialog(this);
             }
             catch (Exception ex)
             {
@@ -91,53 +76,8 @@ namespace MetadataManager
             }
             finally
             {
-                SetBusy(false, 0);
+                if (_isBusy) SetBusy(false, 0);
             }
-
-            var finished = results.OfType<CleanResult>().ToList();
-
-            // En modo copia el archivo limpio es nuevo: se añade a la lista al terminar.
-            var created = finished
-                .Where(result => result.Success && !string.Equals(result.OutputPath, result.Path, StringComparison.OrdinalIgnoreCase))
-                .Select(result => result.OutputPath)
-                .ToList();
-
-            if (created.Count > 0) await AddPathsAsync(created).ConfigureAwait(true);
-
-            ReportCleanResults(finished);
-            await LoadSelectedMetadataAsync().ConfigureAwait(true);
-
-            // La recarga escribe su propio estado: se recuerda al final que la limpieza no se completó.
-            if (token.IsCancellationRequested) SetStatus(Strings.StatusCleanCancelled);
-        }
-
-        private void ReportCleanResults(IReadOnlyList<CleanResult> results)
-        {
-            if (results.Count == 0) return;
-
-            int complete = results.Count(r => r.Scope == CleanScope.Complete);
-            int partial = results.Count(r => r.Scope is CleanScope.Partial or CleanScope.TimestampsOnly);
-            int failed = results.Count(r => r.Scope == CleanScope.Failed);
-
-            string summary = string.Format(CultureInfo.CurrentCulture, Strings.CleanSummary, complete, partial, failed);
-            SetStatus(string.Format(CultureInfo.CurrentCulture, Strings.StatusCleanDone, summary));
-
-            var detail = new System.Text.StringBuilder(summary);
-            detail.AppendLine().AppendLine();
-
-            foreach (var result in results.Take(12))
-            {
-                detail.AppendLine($"• {Path.GetFileName(result.Path)}: {result.Message}");
-            }
-
-            if (results.Count > 12)
-            {
-                detail.AppendLine(string.Format(CultureInfo.CurrentCulture, Strings.CleanMore, results.Count - 12));
-            }
-
-            MessageBox.Show(this, detail.ToString(), Strings.TitleCleanResult,
-                MessageBoxButtons.OK,
-                failed > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
         }
 
         private void OnDetectExifToolRequested(object? sender, EventArgs e)

@@ -52,6 +52,10 @@ namespace MetadataManager.Services
             new(() => CoreStrings.PropertyCoordinates, ExifWritableTags.GpsPositionTag, Array.Empty<string>(), MetadataKeys.Coordinates)
         };
 
+        /// <summary>Campos que tiene sentido escribir igual en muchos archivos (la fecha se corrige aparte).</summary>
+        public static IReadOnlyList<(string Name, string Tag)> ForBatch() =>
+            Fields.Where(field => field.Tag != "AllDates").Select(field => (field.Name(), field.Tag)).ToList();
+
         /// <summary>
         /// Construye las filas de edición rápida a partir de los metadatos ya leídos.
         /// </summary>
@@ -72,8 +76,19 @@ namespace MetadataManager.Services
         /// <summary>Primer valor no vacío entre las etiquetas indicadas, mirando todos los directorios.</summary>
         private static string? ReadFirst(IReadOnlyList<MetadataExtractor.Directory> directories, string[] names)
         {
+            var xmp = directories.OfType<XmpDirectory>().SelectMany(directory => directory.GetXmpProperties()).ToList();
+
             foreach (string name in names)
             {
+                // Las propiedades XMP no figuran como etiquetas; las de lista llevan índice: «dc:subject[2]».
+                var values = xmp
+                    .Where(item => item.Key == name || (item.Key.StartsWith(name + "[", StringComparison.Ordinal) && item.Key.EndsWith(']')))
+                    .Select(item => item.Value)
+                    .Where(value => !string.IsNullOrWhiteSpace(value))
+                    .ToList();
+
+                if (values.Count > 0) return string.Join(", ", values);
+
                 foreach (var directory in directories)
                 {
                     if (!IsEditableSource(directory)) continue;

@@ -167,7 +167,10 @@ namespace MetadataManager.Services
                 if (process is null) return null;
 
                 CloseInput(process);
-                string output = process.StandardOutput.ReadToEnd();
+
+                // Lectura asíncrona: un programa que no termine no debe saltarse el plazo de abajo.
+                Task<string> reading = process.StandardOutput.ReadToEndAsync();
+                _ = process.StandardError.ReadToEndAsync();
 
                 if (!process.WaitForExit(5000))
                 {
@@ -176,6 +179,7 @@ namespace MetadataManager.Services
                 }
 
                 if (process.ExitCode != 0) return null;
+                string output = reading.GetAwaiter().GetResult();
 
                 // La variante exiftool(-k).exe añade un aviso de "pulse una tecla":
                 // la versión es siempre la primera línea.
@@ -234,16 +238,56 @@ namespace MetadataManager.Services
             string value,
             CancellationToken cancellationToken = default)
         {
-            var arguments = new List<string>
-            {
-                "-overwrite_original",
-                "-preserve",
-                $"-{tag}={value}",
-                filePath
-            };
+            return WriteAsync(executable, filePath, new[] { $"-{tag}={value}" }, cancellationToken);
+        }
+
+        /// <summary>Aplica varias asignaciones al archivo en una sola escritura.</summary>
+        /// <param name="assignments">Argumentos <c>-Etiqueta=valor</c>, <c>-Etiqueta+=...</c> o <c>-Etiqueta=</c>.</param>
+        public static Task<ExifToolResult> WriteAsync(
+            string executable,
+            string filePath,
+            IReadOnlyList<string> assignments,
+            CancellationToken cancellationToken = default)
+        {
+            var arguments = new List<string> { "-overwrite_original", "-preserve" };
+            arguments.AddRange(assignments);
+            arguments.Add(filePath);
 
             return RunAsync(executable, arguments, cancellationToken);
         }
+
+        /// <summary>Etiquetas que se borran en la limpieza selectiva de cada tipo de dato.</summary>
+        private static readonly Dictionary<PrivacyKind, string[]> KindTags = new()
+        {
+            [PrivacyKind.Location] = new[]
+            {
+                "GPS:all", "XMP:GPSLatitude", "XMP:GPSLongitude", "XMP:GPSAltitude", "XMP:Location", "City", "Sub-location",
+                "Province-State", "Country-PrimaryLocationName", "Country-PrimaryLocationCode", "XMP:State", "XMP:Country",
+                "Keys:GPSCoordinates", "UserData:GPSCoordinates", "ItemList:GPSCoordinates"
+            },
+            [PrivacyKind.Person] = new[]
+            {
+                "Artist", "XPAuthor", "Copyright", "OwnerName", "By-line", "Credit", "Contact", "CopyrightNotice",
+                "Writer-Editor", "XMP:Creator", "XMP:Rights", "XMP:CaptionWriter", "Author"
+            },
+            [PrivacyKind.SerialNumber] = new[] { "SerialNumber", "LensSerialNumber", "ImageUniqueID", "MakerNotes:all" },
+            [PrivacyKind.Comment] = new[]
+            {
+                "UserComment", "ImageDescription", "XPComment", "XPTitle", "XPSubject", "XPKeywords", "Comment", "Caption-Abstract",
+                "Keywords", "Headline", "XMP:Description", "XMP:Subject", "XMP:Title"
+            },
+            [PrivacyKind.Device] = new[] { "Make", "Model", "LensMake", "LensModel" },
+            [PrivacyKind.Software] = new[] { "Software", "XMP:CreatorTool" },
+            [PrivacyKind.Date] = new[] { "AllDates", "DateCreated", "TimeCreated" }
+        };
+
+        /// <summary>Borra solo las etiquetas de los tipos indicados.</summary>
+        public static Task<ExifToolResult> StripKindsAsync(
+            string executable,
+            string filePath,
+            IEnumerable<PrivacyKind> kinds,
+            CancellationToken cancellationToken = default) =>
+            WriteAsync(executable, filePath, kinds.SelectMany(kind => KindTags[kind]).Select(tag => $"-{tag}=").ToList(), cancellationToken);
 
         /// <summary>
         /// Ejecuta una orden en un proceso persistente del pool. Si no se puede (argumentos con saltos

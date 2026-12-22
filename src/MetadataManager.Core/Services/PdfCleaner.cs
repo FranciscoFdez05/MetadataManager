@@ -18,7 +18,10 @@ namespace MetadataManager.Services
             "/Author", "/Title", "/Subject", "/Keywords", "/Creator", "/Producer"
         };
 
-        public static void Clean(string path, DateTime standardDate)
+        /// <param name="kinds">
+        /// Tipos de datos que se quitan; null los quita todos. El bloque XMP, que los repite, se quita siempre.
+        /// </param>
+        public static void Clean(string path, DateTime standardDate, IReadOnlySet<PrivacyKind>? kinds = null)
         {
             // Se trabaja en memoria para no mantener el archivo abierto mientras se reemplaza.
             byte[] output;
@@ -29,16 +32,21 @@ namespace MetadataManager.Services
                 // Se eliminan también las claves privadas que algunas aplicaciones añaden a /Info.
                 foreach (string key in document.Info.Elements.Keys.ToList())
                 {
+                    if (kinds?.Contains(KindOf(key)) == false) continue;
                     document.Info.Elements.Remove(key);
                 }
 
                 foreach (string key in InfoKeys)
                 {
+                    if (kinds?.Contains(KindOf(key)) == false) continue;
                     document.Info.Elements.SetString(key, string.Empty);
                 }
 
-                document.Info.CreationDate = standardDate;
-                document.Info.ModificationDate = standardDate;
+                if (kinds is null || kinds.Contains(PrivacyKind.Date))
+                {
+                    document.Info.CreationDate = standardDate;
+                    document.Info.ModificationDate = standardDate;
+                }
 
                 // El XMP duplica los metadatos en XML y sobrevive a la limpieza de /Info.
                 document.Internals.Catalog.Elements.Remove("/Metadata");
@@ -50,6 +58,14 @@ namespace MetadataManager.Services
 
             SafeFileWriter.ReplaceContents(path, output);
         }
+
+        private static PrivacyKind KindOf(string key) => key switch
+        {
+            "/Author" => PrivacyKind.Person,
+            "/Creator" or "/Producer" => PrivacyKind.Software,
+            "/CreationDate" or "/ModDate" => PrivacyKind.Date,
+            _ => PrivacyKind.Comment
+        };
 
     }
 }

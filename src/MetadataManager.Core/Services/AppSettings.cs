@@ -55,6 +55,9 @@ namespace MetadataManager.Services
 
         public string? LastFolder { get; set; }
 
+        /// <summary>Último patrón usado en el renombrado por lotes.</summary>
+        public string RenamePattern { get; set; } = BatchRenamer.DefaultPattern;
+
         [JsonIgnore]
         public DateTime StandardDate =>
             DateTime.TryParseExact(NormalizationDate, "yyyy-MM-dd HH:mm:ss",
@@ -98,6 +101,7 @@ namespace MetadataManager.Services
             text.AppendLine($"Language={settings.Language}");
             text.AppendLine($"ShowThumbnail={Bool(settings.ShowThumbnail)}");
             text.AppendLine($"LastFolder={settings.LastFolder}");
+            text.AppendLine($"RenamePattern={settings.RenamePattern}");
             text.AppendLine();
 
             text.AppendLine("[Limpieza]");
@@ -134,6 +138,7 @@ namespace MetadataManager.Services
 
             settings.ShowThumbnail = ReadBool(values, "ShowThumbnail", settings.ShowThumbnail);
             settings.LastFolder = ReadPath(values, "LastFolder");
+            settings.RenamePattern = ReadPath(values, "RenamePattern") ?? settings.RenamePattern;
 
             if (values.TryGetValue("NormalizationDate", out string? date)
                 && DateTime.TryParseExact(date, DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
@@ -240,7 +245,11 @@ namespace MetadataManager.Services
             try
             {
                 Directory.CreateDirectory(SettingsFolder);
-                File.WriteAllText(FilePath, SettingsIni.Write(settings), Encoding.UTF8);
+
+                // Se escribe aparte y se sustituye: un corte a mitad no deja las preferencias vacías.
+                string temporary = FilePath + ".tmp";
+                File.WriteAllText(temporary, SettingsIni.Write(settings), Encoding.UTF8);
+                File.Move(temporary, FilePath, overwrite: true);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {

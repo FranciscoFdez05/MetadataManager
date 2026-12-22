@@ -87,33 +87,29 @@ namespace MetadataManager.Services
         /// Copia el HBITMAP a un mapa de bits conservando la transparencia:
         /// Image.FromHbitmap la pierde y deja fondos negros en los iconos.
         /// </summary>
-        private static Bitmap FromHandle(IntPtr handle)
+        /// <remarks>
+        /// El orden de las filas no se puede deducir de la cabecera: GetObject devuelve siempre un alto
+        /// positivo, tanto para los iconos (de abajo arriba) como para las miniaturas de contenido (de
+        /// arriba abajo). Leer la memoria directamente mostraba estas últimas boca abajo. GDI sí conoce
+        /// el orden real, así que se le piden a GetDIBits las filas ya ordenadas de arriba abajo.
+        /// </remarks>
+        internal static Bitmap FromHandle(IntPtr handle)
         {
-            var section = default(DIBSECTION);
-            int expected = Marshal.SizeOf<DIBSECTION>();
+            var source = default(BITMAP);
+            int expected = Marshal.SizeOf<BITMAP>();
 
-            if (GetObject(handle, expected, ref section) != expected ||
-                section.dsBmih.biBitCount != 32 ||
-                section.dsBm.bmBits == IntPtr.Zero)
+            if (GetObject(handle, expected, ref source) != expected ||
+                source.bmBitsPixel != 32 || source.bmWidth <= 0 || source.bmHeight <= 0)
             {
                 return Image.FromHbitmap(handle);
             }
 
-            int width = section.dsBmih.biWidth;
-            int height = Math.Abs(section.dsBmih.biHeight);
-            int stride = section.dsBm.bmWidthBytes;
+            int width = source.bmWidth;
+            int height = source.bmHeight;
+            byte[]? pixels = ReadTopDown(handle, width, height);
+            if (pixels is null) return Image.FromHbitmap(handle);
 
-            // Un alto negativo indica que las filas ya vienen ordenadas de arriba abajo.
-            bool topDown = section.dsBmih.biHeight < 0;
-
-            byte[] pixels = new byte[stride * height];
             bool hasAlpha = false;
-
-            for (int row = 0; row < height; row++)
-            {
-                int source = topDown ? row : height - 1 - row;
-                Marshal.Copy(section.dsBm.bmBits + (source * stride), pixels, row * stride, stride);
-            }
 
             for (int index = 3; index < pixels.Length && !hasAlpha; index += 4)
             {
@@ -132,10 +128,10 @@ namespace MetadataManager.Services
 
             try
             {
-                int copy = Math.Min(stride, data.Stride);
+                int stride = width * 4;
                 for (int row = 0; row < height; row++)
                 {
-                    Marshal.Copy(pixels, row * stride, data.Scan0 + (row * data.Stride), copy);
+                    Marshal.Copy(pixels, row * stride, data.Scan0 + (row * data.Stride), stride);
                 }
             }
             finally
@@ -146,6 +142,32 @@ namespace MetadataManager.Services
             return bitmap;
         }
 
+        /// <summary>Píxeles BGRA con la primera fila arriba, o null si GDI no puede convertirlos.</summary>
+        private static byte[]? ReadTopDown(IntPtr handle, int width, int height)
+        {
+            var header = new BITMAPINFOHEADER
+            {
+                biSize = (uint)Marshal.SizeOf<BITMAPINFOHEADER>(),
+                biWidth = width,
+                biHeight = -height,   // negativo: se piden las filas de arriba abajo
+                biPlanes = 1,
+                biBitCount = 32
+            };
+
+            byte[] pixels = new byte[checked(width * height * 4)];
+            IntPtr context = CreateCompatibleDC(IntPtr.Zero);
+            if (context == IntPtr.Zero) return null;
+
+            try
+            {
+                return GetDIBits(context, handle, 0, (uint)height, pixels, ref header, 0) == height ? pixels : null;
+            }
+            finally
+            {
+                DeleteDC(context);
+            }
+        }
+
         [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
         private static extern int SHCreateItemFromParsingName(
             string path,
@@ -154,7 +176,24 @@ namespace MetadataManager.Services
             [MarshalAs(UnmanagedType.Interface)] out IShellItemImageFactory? factory);
 
         [DllImport("gdi32.dll", EntryPoint = "GetObjectW")]
-        private static extern int GetObject(IntPtr handle, int size, ref DIBSECTION target);
+        private static extern int GetObject(IntPtr handle, int size, ref BITMAP target);
+
+        [DllImport("gdi32.dll")]
+        private static extern int GetDIBits(
+            IntPtr context,
+            IntPtr bitmap,
+            uint firstLine,
+            uint lineCount,
+            [Out] byte[] pixels,
+            ref BITMAPINFOHEADER header,
+            uint usage);
+
+        [DllImport("gdi32.dll")]
+        private static extern IntPtr CreateCompatibleDC(IntPtr context);
+
+        [DllImport("gdi32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool DeleteDC(IntPtr context);
 
         [DllImport("gdi32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
@@ -208,18 +247,6 @@ namespace MetadataManager.Services
             public int biYPelsPerMeter;
             public uint biClrUsed;
             public uint biClrImportant;
-        }
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct DIBSECTION
-        {
-            public BITMAP dsBm;
-            public BITMAPINFOHEADER dsBmih;
-            public uint dsBitfield0;
-            public uint dsBitfield1;
-            public uint dsBitfield2;
-            public IntPtr dshSection;
-            public uint dsOffset;
         }
     }
 }

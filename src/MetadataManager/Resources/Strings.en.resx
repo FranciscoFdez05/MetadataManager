@@ -500,4 +500,190 @@ Do you want to open the download page? Once downloaded, connect it from Tools �
   <data name="StatusExportCancelled" xml:space="preserve">
     <value>Export cancelled.</value>
   </data>
+  <data name="MenuReload" xml:space="preserve">
+    <value>Re&amp;load</value>
+  </data>
+  <data name="PreviewEnlarge" xml:space="preserve">
+    <value>Enlarge</value>
+  </data>
+  <data name="PreviewRotateLeft" xml:space="preserve">
+    <value>Rotate left</value>
+  </data>
+  <data name="PreviewRotateRight" xml:space="preserve">
+    <value>Rotate right</value>
+  </data>
+  <data name="PreviewCopy" xml:space="preserve">
+    <value>Copy image</value>
+  </data>
+  <data name="StatusImageCopied" xml:space="preserve">
+    <value>Image copied to the clipboard.</value>
+  </data>
+  <data name="TitlePreview" xml:space="preserve">
+    <value>Preview: {0}</value>
+  </data>
+  <data name="MenuRename" xml:space="preserve">
+    <value>Batch re&amp;name...</value>
+  </data>
+  <data name="TitleRename" xml:space="preserve">
+    <value>Batch rename</value>
+  </data>
+  <data name="RenamePattern" xml:space="preserve">
+    <value>Pattern:</value>
+  </data>
+  <data name="RenameHint" xml:space="preserve">
+    <value>{date}  {time}  {camera}  {name}  {n}. The date is the capture date or, if missing, the modification date.</value>
+  </data>
+  <data name="RenameBefore" xml:space="preserve">
+    <value>Current name</value>
+  </data>
+  <data name="RenameAfter" xml:space="preserve">
+    <value>New name</value>
+  </data>
+  <data name="ButtonRename" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="StatusRenaming" xml:space="preserve">
+    <value>Preparing to rename {0} files…</value>
+  </data>
+  <data name="StatusRenamed" xml:space="preserve">
+    <value>Files renamed: {0}. Failed: {1}.</value>
+  </data>
+  <data name="ErrorRename" xml:space="preserve">
+    <value>Could not rename</value>
+  </data>
+  <data name="MenuSelectiveClean" xml:space="preserve">
+    <value>&amp;Selective clean...</value>
+  </data>
+  <data name="MenuBatchEdit" xml:space="preserve">
+    <value>Batch &amp;edit...</value>
+  </data>
+  <data name="MenuShiftDates" xml:space="preserve">
+    <value>Adjust cap&amp;ture date...</value>
+  </data>
+  <data name="MenuUndo" xml:space="preserve">
+    <value>&amp;Undo</value>
+  </data>
+  <data name="ColumnRisk" xml:space="preserve">
+    <value>Risk</value>
+  </data>
+  <data name="ColumnResult" xml:space="preserve">
+    <value>Result</value>
+  </data>
+  <data name="ColumnBefore" xml:space="preserve">
+    <value>Before</value>
+  </data>
+  <data name="ColumnAfter" xml:space="preserve">
+    <value>After</value>
+  </data>
+  <data name="RiskHigh" xml:space="preserve">
+    <value>High</value>
+  </data>
+  <data name="RiskMedium" xml:space="preserve">
+    <value>Medium</value>
+  </data>
+  <data name="RiskLow" xml:space="preserve">
+    <value>Low</value>
+  </data>
+  <data name="RiskNone" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="RiskFilterAll" xml:space="preserve">
+    <value>All files</value>
+  </data>
+  <data name="RiskFilterHigh" xml:space="preserve">
+    <value>High risk</value>
+  </data>
+  <data name="RiskFilterMedium" xml:space="preserve">
+    <value>Medium or high risk</value>
+  </data>
+  <data name="RiskFilterLow" xml:space="preserve">
+    <value>Any risk</value>
+  </data>
+  <data name="TipRiskFilter" xml:space="preserve">
+    <value>Shows only files with that privacy risk</value>
+  </data>
+  <data name="StatusRiskFilter" xml:space="preserve">
+    <value>Showing {0} of {1} files.</value>
+  </data>
+  <data name="TitleSelective" xml:space="preserve">
+    <value>Selective clean</value>
+  </data>
+  <data name="SelectiveHint" xml:space="preserve">
+    <value>Tick what you want to remove. All other metadata is kept. Works with JPEG, PDF and Office; other formats require ExifTool.</value>
+  </data>
+  <data name="MsgSelective" xml:space="preserve">
+    <value>Only this will be removed: {0}.</value>
+  </data>
+  <data name="ButtonClean" xml:space="preserve">
+    <value>Clean</value>
+  </data>
+  <data name="ButtonApply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="ButtonClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="TitleBatchEdit" xml:space="preserve">
+    <value>Edit {0} files</value>
+  </data>
+  <data name="BatchEditHint" xml:space="preserve">
+    <value>Only ticked fields change. A field that is ticked and empty is deleted from the files.</value>
+  </data>
+  <data name="TitleShiftDates" xml:space="preserve">
+    <value>Adjust the date of {0} files</value>
+  </data>
+  <data name="ShiftHint" xml:space="preserve">
+    <value>Useful when the camera clock was wrong. Changes the capture date stored in the photo.</value>
+  </data>
+  <data name="ShiftForward" xml:space="preserve">
+    <value>Move forward</value>
+  </data>
+  <data name="ShiftBackward" xml:space="preserve">
+    <value>Move back</value>
+  </data>
+  <data name="UnitDays" xml:space="preserve">
+    <value>days</value>
+  </data>
+  <data name="UnitHours" xml:space="preserve">
+    <value>hours</value>
+  </data>
+  <data name="UnitMinutes" xml:space="preserve">
+    <value>minutes</value>
+  </data>
+  <data name="MsgNeedsExifTool" xml:space="preserve">
+    <value>This feature requires ExifTool. Connect it with the ExifTool toolbar button or enable it in the options.</value>
+  </data>
+  <data name="StatusBatchEditing" xml:space="preserve">
+    <value>Editing {0} files…</value>
+  </data>
+  <data name="StatusBatchDone" xml:space="preserve">
+    <value>Files edited: {0}. Unchanged or failed: {1}.</value>
+  </data>
+  <data name="UndoBatchEdit" xml:space="preserve">
+    <value>Batch edit</value>
+  </data>
+  <data name="UndoShiftDates" xml:space="preserve">
+    <value>Date adjustment</value>
+  </data>
+  <data name="TitleUndo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="MsgUndoConfirm" xml:space="preserve">
+    <value>Undo “{0}” on {1} files?</value>
+  </data>
+  <data name="StatusUndone" xml:space="preserve">
+    <value>Files restored: {0}. Failed: {1}.</value>
+  </data>
+  <data name="MsgUndoDiscard" xml:space="preserve">
+    <value>Keep the remaining files to try again?</value>
+  </data>
+  <data name="NoChanges" xml:space="preserve">
+    <value>No metadata changes</value>
+  </data>
+  <data name="ExplorerVerb" xml:space="preserve">
+    <value>Clean metadata</value>
+  </data>
+  <data name="OptionsExplorerMenu" xml:space="preserve">
+    <value>Add “Clean metadata” to the Explorer menu</value>
+  </data>
 </root>

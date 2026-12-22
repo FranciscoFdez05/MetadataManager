@@ -31,7 +31,15 @@ sistema de archivos.
 - **Vista previa de casi cualquier archivo**: imágenes ya rotadas según su orientación EXIF,
   miniatura de Windows para PDF, Office o vídeo, primeras líneas de los archivos de texto e icono
   del tipo cuando no hay nada mejor. Los ejecutables y scripts esperan a que los autorices.
-- Filtro de propiedades, orden de la lista por nombre, tipo o tamaño, y exportación individual o
+- La vista previa se puede **ampliar** (doble clic), **girar** y **copiar** desde su menú contextual.
+  Girarla solo cambia lo que se ve, no el archivo.
+- **Propiedades de PDF y Office sin ExifTool**: título, autor, empresa, fechas, propiedades
+  personalizadas y nombres de quienes han comentado o revisado el documento.
+- **Análisis de privacidad**: cada archivo muestra un nivel de riesgo y qué lo provoca (ubicación,
+  personas, números de serie, comentarios, dispositivo, programa y fechas).
+- **Columna de riesgo** en la lista, calculada en segundo plano, con un filtro para ver solo los
+  archivos a partir de un nivel.
+- Filtro de propiedades, orden de la lista por nombre, tipo, tamaño o riesgo, y exportación individual o
   **de toda la lista en un único informe**.
 
 ### Edición
@@ -41,6 +49,14 @@ sistema de archivos.
   habitual (título, autor, descripción, copyright, palabras clave, comentario, fecha de captura y
   coordenadas), **aunque el archivo no los tenga todavía**. Sirve para *añadir* metadatos a una
   imagen o un PDF que no tiene ninguno, no solo para modificar los existentes.
+- **Renombrado por lotes** (`Ctrl+R`) con un patrón como `{fecha}_{hora}_{nombre}`, que toma la fecha de
+  captura. Muestra el resultado antes de aplicarlo y nunca sobrescribe otro archivo.
+- **Edición por lotes** (`Ctrl+E`) de título, autor, descripción, copyright, palabras clave, comentario
+  y coordenadas. Solo cambian los campos marcados. Requiere ExifTool.
+- **Corregir la fecha de captura** de varias fotos sumando o restando días, horas y minutos, para
+  cuando la cámara tenía mal la hora. Requiere ExifTool.
+- **Deshacer** (`Ctrl+Z` en la lista) la última limpieza, edición o cambio de nombre por lotes. Un
+  archivo modificado después no se sobrescribe.
 - **Etiquetas incrustadas** cuando ExifTool está conectado:
   - EXIF: autor, copyright, descripción, software, comentarios, marca y modelo de cámara, objetivo,
     números de serie, valoración, etiquetas XP de Windows, todas las fechas y el ISO.
@@ -55,16 +71,23 @@ sistema de archivos.
 ### Borrado de metadatos
 | Formato | Alcance sin ExifTool |
 | --- | --- |
-| JPEG, PNG | Completo y **sin recomprimir**: se descartan los segmentos APPn/COM y los chunks auxiliares |
+| JPEG, PNG, GIF, WebP | Completo y **sin recomprimir**: se descartan los bloques de metadatos y se conservan las animaciones |
 | PDF | Completo: diccionario `/Info` y bloque XMP (mediante [PDFsharp](https://www.pdfsharp.net/)) |
 | DOCX, XLSX, PPTX | Completo: autor, empresa, fechas y propiedades personalizadas |
-| BMP, GIF, TIFF | La imagen se regenera sin metadatos (implica recomprimir) |
+| BMP, TIFF | La imagen se regenera sin metadatos (implica recomprimir). Un TIFF de varias páginas no se toca: hace falta ExifTool |
 | Resto | Solo se normalizan las fechas; hace falta ExifTool |
 
 - Si [ExifTool](https://exiftool.org/) está disponible se usa siempre primero, con vuelta atrás
   automática al método interno si falla.
 - **La orientación de las imágenes se conserva**: al borrar el EXIF se reinserta un bloque mínimo con
   la etiqueta de orientación, para que las fotos verticales no se vean giradas.
+- **Verificación posterior**: el archivo limpio se vuelve a leer y, si aún quedan datos personales
+  (por ejemplo, los autores de los comentarios de un Word), el resultado lo indica.
+- **Limpieza selectiva** (`Ctrl+Mayús+L`): quita solo lo que elijas (ubicación, personas, números de
+  serie, comentarios, dispositivo, programa o fechas). Funciona sin ExifTool en JPEG, PDF y Office.
+- **Comparación** de los metadatos antes y después de cada limpieza.
+- **Desde el Explorador**: si lo activas en Opciones, «Limpiar metadatos» aparece en el menú contextual
+  de los archivos. En Windows 11 está dentro de «Mostrar más opciones».
 - Tres modos de trabajo sobre los originales: sobrescribir, **crear copia de seguridad `.bak`**
   (por defecto) o **dejar el original intacto y generar una copia limpia**.
 
@@ -106,15 +129,16 @@ sistema de archivos.
 
 ## Compilar, probar y publicar
 
-Requiere el SDK de .NET 10 (`global.json` admite cualquier versión 10.0.x).
+Lo más rápido es hacer doble clic en `compilar.cmd`: compila, pasa las pruebas y deja el ejecutable
+único en `publish\MetadataManager.exe`. En VS Code, `Ctrl+Mayús+B` compila y `F5` depura.
+
+Requiere el SDK de .NET 10 o posterior.
 
 ```bash
 dotnet build                                            # compila la solución
 dotnet run --project src/MetadataManager                # ejecuta la aplicación
 dotnet run --project src/MetadataManager -- "C:\ruta\foto.jpg"   # abre con archivos ya cargados
-utaoto.jpg"   # abre con archivos ya cargados
-utaoto.jpg"   # abre con archivos ya cargados
-dotnet test                                             # 182 pruebas automatizadas
+dotnet test                                             # 262 pruebas automatizadas
 
 # Ejecutable único que no requiere el runtime de .NET
 dotnet publish src/MetadataManager -c Release -r win-x64 -p:PublishSingleFile=true
@@ -145,6 +169,7 @@ MetadataManager/
 ├── docs/images/                   Capturas e icono para la documentación
 ├── Directory.Build.props          Configuración común y versión del producto
 ├── Directory.Packages.props       Versiones centralizadas de los paquetes NuGet
+├── compilar.cmd, compilar.ps1     Compila, prueba y publica en un paso
 ├── global.json                    SDK de .NET requerido
 └── .editorconfig                  Estilo de código
 ```
@@ -154,7 +179,9 @@ MetadataManager/
 | `Services/MetadataService.cs` | Lectura de metadatos (individual y en paralelo) y cálculo del SHA-256. |
 | `Services/MetadataEditor.cs` | Validación y escritura de propiedades y etiquetas. |
 | `Services/MetadataCleaner.cs` | Estrategias de borrado, modos de salida y fechas. |
-| `Services/LosslessImageStripper.cs` | Borrado sin recomprimir en JPEG y PNG. |
+| `Services/LosslessImageStripper.cs` | Borrado sin recomprimir en JPEG, PNG, GIF y WebP. |
+| `Services/DocumentMetadataReader.cs` | Lectura de propiedades de PDF y Office. |
+| `Services/PrivacyAnalyzer.cs` | Detección de datos personales y nivel de riesgo. |
 | `Services/OpenXmlCleaner.cs`, `PdfCleaner.cs` | Limpieza de documentos de Office y PDF. |
 | `Services/ExifTool.cs`, `ExifToolSession.cs` | Herramienta externa: pool de procesos persistentes y modo clásico. |
 | `Services/ExifWritableTags.cs` | Etiquetas que se pueden escribir de vuelta. |
@@ -163,7 +190,14 @@ MetadataManager/
 | `Services/SafeFileWriter.cs` | Sustitución atómica del contenido de un archivo. |
 | `Services/PreviewService.cs`, `ShellThumbnail.cs` | Vista previa de imágenes, texto y miniaturas del shell. |
 | `Services/AppSettings.cs`, `Localization.cs`, `FileTypes.cs` | Preferencias (.ini), idioma y tipos de archivo. |
-| `Forms/MainForm.*.cs` | Ventana principal: `Files`, `Metadata`, `Preview`, `Editing`, `Cleaning` y `Export`. |
+| `Forms/MainForm.*.cs` | Ventana principal: `Files`, `Metadata`, `Preview`, `Privacy`, `Editing`, `Batch`, `Renaming`, `Cleaning` y `Export`. |
+| `Services/BatchRenamer.cs`, `Forms/RenameForm.cs` | Renombrado por lotes. |
+| `Forms/PreviewForm.cs` | Vista previa ampliada. |
+| `Services/SelectiveJpegCleaner.cs`, `Forms/SelectiveCleanForm.cs` | Limpieza selectiva. |
+| `Services/BatchTagEditor.cs`, `Forms/BatchEditForm.cs`, `ShiftDatesForm.cs` | Edición y corrección de fechas por lotes. |
+| `Services/UndoHistory.cs` | Historial para deshacer y copias temporales. |
+| `Services/CleanBatch.cs`, `MetadataComparer.cs`, `Forms/CleanResultForm.cs` | Limpieza de varios archivos y comparación de resultados. |
+| `UI/ExplorerMenu.cs`, `PathCollector.cs`, `Forms/QuickCleanForm.cs` | Limpieza desde el Explorador. |
 
 La lógica vive en `MetadataManager.Core`, que no depende de Windows Forms: se prueba por separado y
 podría reutilizarse desde otra interfaz o una herramienta de línea de comandos.
@@ -171,7 +205,7 @@ podría reutilizarse desde otra interfaz o una herramienta de línea de comandos
 ## Aviso
 
 El borrado de metadatos **modifica los archivos de forma irreversible** salvo que uses el modo de
-copia de seguridad o el de copia limpia. Comprueba el modo activo en Herramientas → Opciones.
+copia de seguridad o el de copia limpia; si eliges sobrescribir, tampoco se puede deshacer. Comprueba el modo activo en Herramientas → Opciones.
 
 ## Licencia
 

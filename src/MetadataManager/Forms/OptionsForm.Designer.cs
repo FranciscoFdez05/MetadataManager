@@ -28,6 +28,7 @@ namespace MetadataManager
             labelLanguage = new Label();
             comboLanguage = new ComboBox();
             checkShowThumbnail = new CheckBox();
+            checkExplorerMenu = new CheckBox();
             labelRestart = new Label();
             buttonAccept = new Button();
             buttonCancel = new Button();
@@ -143,10 +144,11 @@ namespace MetadataManager
             groupInterface.Controls.Add(labelLanguage);
             groupInterface.Controls.Add(comboLanguage);
             groupInterface.Controls.Add(checkShowThumbnail);
+            groupInterface.Controls.Add(checkExplorerMenu);
             groupInterface.Controls.Add(labelRestart);
             groupInterface.Location = new Point(12, 272);
             groupInterface.Name = "groupInterface";
-            groupInterface.Size = new Size(456, 122);
+            groupInterface.Size = new Size(456, 146);
             groupInterface.TabIndex = 1;
             groupInterface.TabStop = false;
             groupInterface.Text = "Interfaz";
@@ -178,20 +180,30 @@ namespace MetadataManager
             checkShowThumbnail.Text = "Mostrar la vista previa de la imagen";
             checkShowThumbnail.UseVisualStyleBackColor = true;
             //
+            // checkExplorerMenu
+            //
+            checkExplorerMenu.AutoSize = true;
+            checkExplorerMenu.Location = new Point(19, 86);
+            checkExplorerMenu.Name = "checkExplorerMenu";
+            checkExplorerMenu.Size = new Size(320, 19);
+            checkExplorerMenu.TabIndex = 3;
+            checkExplorerMenu.Text = "Añadir «Limpiar metadatos» al menú del Explorador";
+            checkExplorerMenu.UseVisualStyleBackColor = true;
+            //
             // labelRestart
             //
             labelRestart.AutoSize = true;
             labelRestart.ForeColor = SystemColors.GrayText;
-            labelRestart.Location = new Point(16, 92);
+            labelRestart.Location = new Point(16, 116);
             labelRestart.Name = "labelRestart";
             labelRestart.Size = new Size(380, 15);
-            labelRestart.TabIndex = 3;
+            labelRestart.TabIndex = 4;
             labelRestart.Text = "El cambio de idioma se aplicará al reiniciar la aplicación.";
             //
             // buttonAccept
             //
             buttonAccept.DialogResult = DialogResult.OK;
-            buttonAccept.Location = new Point(292, 406);
+            buttonAccept.Location = new Point(292, 430);
             buttonAccept.Name = "buttonAccept";
             buttonAccept.Size = new Size(85, 28);
             buttonAccept.TabIndex = 2;
@@ -202,7 +214,7 @@ namespace MetadataManager
             // buttonCancel
             //
             buttonCancel.DialogResult = DialogResult.Cancel;
-            buttonCancel.Location = new Point(383, 406);
+            buttonCancel.Location = new Point(383, 430);
             buttonCancel.Name = "buttonCancel";
             buttonCancel.Size = new Size(85, 28);
             buttonCancel.TabIndex = 3;
@@ -215,7 +227,7 @@ namespace MetadataManager
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             CancelButton = buttonCancel;
-            ClientSize = new Size(480, 446);
+            ClientSize = new Size(480, 470);
             Controls.Add(buttonCancel);
             Controls.Add(buttonAccept);
             Controls.Add(groupInterface);
@@ -250,6 +262,7 @@ namespace MetadataManager
         private Label labelLanguage;
         private ComboBox comboLanguage;
         private CheckBox checkShowThumbnail;
+        private CheckBox checkExplorerMenu;
         private Label labelRestart;
         private Button buttonAccept;
         private Button buttonCancel;

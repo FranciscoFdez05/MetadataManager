@@ -43,6 +43,18 @@ namespace MetadataManager.Models
 
         /// <summary>Huella SHA-256, que se calcula en segundo plano tras la lectura.</summary>
         public const string Sha256 = "sha256";
+
+        /// <summary>Propiedad de documento con el nombre de una persona u organización.</summary>
+        public const string Person = "person";
+
+        /// <summary>Propiedad de documento con texto libre escrito por el usuario.</summary>
+        public const string Comment = "comment";
+
+        /// <summary>Propiedad de documento con el programa que lo generó.</summary>
+        public const string Software = "software";
+
+        /// <summary>Propiedad de documento con una fecha.</summary>
+        public const string Date = "date";
     }
 
     /// <summary>

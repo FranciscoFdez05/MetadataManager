@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Windows.Forms;
 using MetadataManager.Resources;
 using MetadataManager.Services;
+using MetadataManager.UI;
 
 namespace MetadataManager
 {
@@ -26,6 +27,13 @@ namespace MetadataManager
 
             try
             {
+                if (args.Length > 1 && args[0] == ExplorerMenu.CleanArgument)
+                {
+                    CleanFromExplorer(settings, args[1..]);
+                    return;
+                }
+
+                RepairExplorerMenu();
                 Application.Run(new MainForm(settings, args));
             }
             finally
@@ -35,15 +43,37 @@ namespace MetadataManager
             }
         }
 
+        /// <summary>Limpia sin abrir la ventana principal los archivos elegidos en el Explorador.</summary>
+        private static void CleanFromExplorer(AppSettings settings, string[] paths)
+        {
+            var all = PathCollector.Collect("MetadataManager.Limpiar", paths, TimeSpan.FromMilliseconds(900));
+            var files = all?.Where(File.Exists).ToList();
+
+            if (files is { Count: > 0 }) Application.Run(new QuickCleanForm(files, settings.ToCleanOptions()));
+        }
+
+        private static void RepairExplorerMenu()
+        {
+            try
+            {
+                new ExplorerMenu().RepairIfMoved(Application.ExecutablePath);
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+            {
+                Debug.WriteLine("Menú del Explorador: " + ex.Message);
+            }
+        }
+
         /// <summary>
         /// Muestra los errores no controlados en lugar de cerrar la aplicación sin explicación.
         /// </summary>
         private static void ReportFatalError(Exception? exception)
         {
             Debug.WriteLine(exception);
+            ErrorLog.Write(exception);
 
             MessageBox.Show(
-                $"{Strings.ErrorUnexpected}:\n\n{exception?.Message ?? Strings.ErrorUnknown}",
+                $"{Strings.ErrorUnexpected}:\n\n{exception?.Message ?? Strings.ErrorUnknown}\n\n{ErrorLog.FilePath}",
                 "MetadataManager",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error);

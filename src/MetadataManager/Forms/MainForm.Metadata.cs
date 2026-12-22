@@ -7,10 +7,30 @@ namespace MetadataManager
 {
     public partial class MainForm
     {
-        private async void OnFileSelectionChanged(object? sender, EventArgs e)
+        /// <summary>
+        /// La lista avisa una vez por cada elemento que cambia: al seleccionar mil archivos llegarían
+        /// mil avisos. Se atienden todos juntos cuando la selección ha terminado.
+        /// </summary>
+        private void OnFileSelectionChanged(object? sender, EventArgs e)
         {
-            UpdateCommandStates();
-            await LoadSelectedMetadataAsync().ConfigureAwait(true);
+            if (_selectionLoadPending || !IsHandleCreated) return;
+            _selectionLoadPending = true;
+
+            BeginInvoke(() =>
+            {
+                _selectionLoadPending = false;
+                if (IsDisposed) return;
+
+                UpdateCommandStates();
+                _ = LoadSelectedMetadataAsync();
+            });
+        }
+
+        /// <summary>Vuelve a leer del disco el archivo seleccionado, por si otro programa lo ha cambiado.</summary>
+        private void OnReloadRequested(object? sender, EventArgs e)
+        {
+            foreach (var item in SelectedItems) RefreshListItem(item);
+            _ = LoadSelectedMetadataAsync();
         }
 
         private async Task LoadSelectedMetadataAsync()

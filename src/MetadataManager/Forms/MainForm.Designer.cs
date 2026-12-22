@@ -34,9 +34,15 @@ namespace MetadataManager
             menuExit = new ToolStripMenuItem();
             menuTools = new ToolStripMenuItem();
             menuClean = new ToolStripMenuItem();
+            menuSelectiveClean = new ToolStripMenuItem();
+            menuBatchEdit = new ToolStripMenuItem();
+            menuShiftDates = new ToolStripMenuItem();
+            menuUndo = new ToolStripMenuItem();
+            menuRename = new ToolStripMenuItem();
             menuToolsSeparator1 = new ToolStripSeparator();
             menuRemove = new ToolStripMenuItem();
             menuClearList = new ToolStripMenuItem();
+            menuReload = new ToolStripMenuItem();
             menuToolsSeparator2 = new ToolStripSeparator();
             menuDetectExifTool = new ToolStripMenuItem();
             menuConnectExifTool = new ToolStripMenuItem();
@@ -56,6 +62,7 @@ namespace MetadataManager
             toolStripSeparator3 = new ToolStripSeparator();
             labelFilter = new ToolStripLabel();
             textBoxFilter = new ToolStripTextBox();
+            comboRisk = new ToolStripComboBox();
             statusStrip = new StatusStrip();
             statusLabel = new ToolStripStatusLabel();
             statusExifTool = new ToolStripStatusLabel();
@@ -65,12 +72,16 @@ namespace MetadataManager
             columnName = new ColumnHeader();
             columnType = new ColumnHeader();
             columnSize = new ColumnHeader();
+            columnRisk = new ColumnHeader();
             pictureThumbnail = new PictureBox();
             listContextMenu = new ContextMenuStrip(components);
             listMenuOpen = new ToolStripMenuItem();
             listMenuOpenFolder = new ToolStripMenuItem();
             listMenuSeparator = new ToolStripSeparator();
             listMenuClean = new ToolStripMenuItem();
+            listMenuSelectiveClean = new ToolStripMenuItem();
+            listMenuBatchEdit = new ToolStripMenuItem();
+            listMenuRename = new ToolStripMenuItem();
             listMenuRemove = new ToolStripMenuItem();
             dataGridViewMetadata = new DataGridView();
             columnProperty = new DataGridViewTextBoxColumn();
@@ -166,7 +177,7 @@ namespace MetadataManager
             //
             // menuTools
             //
-            menuTools.DropDownItems.AddRange(new ToolStripItem[] { menuClean, menuToolsSeparator1, menuRemove, menuClearList, menuToolsSeparator2, menuDetectExifTool, menuConnectExifTool, menuOptions });
+            menuTools.DropDownItems.AddRange(new ToolStripItem[] { menuUndo, menuClean, menuSelectiveClean, menuBatchEdit, menuShiftDates, menuRename, menuToolsSeparator1, menuReload, menuRemove, menuClearList, menuToolsSeparator2, menuDetectExifTool, menuConnectExifTool, menuOptions });
             menuTools.Name = "menuTools";
             menuTools.Size = new Size(85, 20);
             menuTools.Text = "&Herramientas";
@@ -178,6 +189,41 @@ namespace MetadataManager
             menuClean.Size = new Size(260, 22);
             menuClean.Text = "&Limpiar metadatos";
             menuClean.Click += OnCleanRequested;
+            //
+            // menuUndo
+            //
+            menuUndo.Name = "menuUndo";
+            menuUndo.ShortcutKeyDisplayString = "Ctrl+Z";
+            menuUndo.Size = new Size(260, 22);
+            menuUndo.Click += OnUndoRequested;
+            //
+            // menuSelectiveClean
+            //
+            menuSelectiveClean.Name = "menuSelectiveClean";
+            menuSelectiveClean.ShortcutKeys = Keys.Control | Keys.Shift | Keys.L;
+            menuSelectiveClean.Size = new Size(260, 22);
+            menuSelectiveClean.Click += OnSelectiveCleanRequested;
+            //
+            // menuBatchEdit
+            //
+            menuBatchEdit.Name = "menuBatchEdit";
+            menuBatchEdit.ShortcutKeys = Keys.Control | Keys.E;
+            menuBatchEdit.Size = new Size(260, 22);
+            menuBatchEdit.Click += OnBatchEditRequested;
+            //
+            // menuShiftDates
+            //
+            menuShiftDates.Name = "menuShiftDates";
+            menuShiftDates.Size = new Size(260, 22);
+            menuShiftDates.Click += OnShiftDatesRequested;
+            //
+            // menuRename
+            //
+            menuRename.Name = "menuRename";
+            menuRename.ShortcutKeys = Keys.Control | Keys.R;
+            menuRename.Size = new Size(260, 22);
+            menuRename.Text = "Re&nombrar por lotes...";
+            menuRename.Click += OnBatchRenameRequested;
             //
             // menuToolsSeparator1
             //
@@ -198,6 +244,14 @@ namespace MetadataManager
             menuClearList.Size = new Size(260, 22);
             menuClearList.Text = "&Vaciar la lista";
             menuClearList.Click += OnClearListRequested;
+            //
+            // menuReload
+            //
+            menuReload.Name = "menuReload";
+            menuReload.ShortcutKeys = Keys.F5;
+            menuReload.Size = new Size(260, 22);
+            menuReload.Text = "&Volver a leer";
+            menuReload.Click += OnReloadRequested;
             //
             // menuToolsSeparator2
             //
@@ -243,7 +297,7 @@ namespace MetadataManager
             //
             toolStrip.GripStyle = ToolStripGripStyle.Hidden;
             toolStrip.ImageScalingSize = new Size(16, 16);
-            toolStrip.Items.AddRange(new ToolStripItem[] { buttonAddFiles, buttonAddFolder, buttonRemove, toolStripSeparator1, buttonClean, buttonExport, toolStripSeparator2, buttonExifTool, buttonOptions, toolStripSeparator3, labelFilter, textBoxFilter });
+            toolStrip.Items.AddRange(new ToolStripItem[] { buttonAddFiles, buttonAddFolder, buttonRemove, toolStripSeparator1, buttonClean, buttonExport, toolStripSeparator2, buttonExifTool, buttonOptions, toolStripSeparator3, labelFilter, textBoxFilter, comboRisk });
             toolStrip.Location = new Point(0, 24);
             toolStrip.Name = "toolStrip";
             toolStrip.Padding = new Padding(6, 2, 6, 2);
@@ -331,8 +385,14 @@ namespace MetadataManager
             //
             textBoxFilter.BorderStyle = BorderStyle.FixedSingle;
             textBoxFilter.Name = "textBoxFilter";
-            textBoxFilter.Size = new Size(200, 23);
+            textBoxFilter.Size = new Size(140, 23);
             textBoxFilter.TextChanged += OnFilterChanged;
+            //
+            // comboRisk
+            //
+            comboRisk.DropDownStyle = ComboBoxStyle.DropDownList;
+            comboRisk.Name = "comboRisk";
+            comboRisk.Size = new Size(150, 23);
             //
             // statusStrip
             //
@@ -374,7 +434,7 @@ namespace MetadataManager
             splitContainer.Panel1.Controls.Add(listViewFiles);
             splitContainer.Panel1.Controls.Add(pictureThumbnail);
             splitContainer.Panel1.Padding = new Padding(8, 8, 4, 8);
-            splitContainer.Panel1MinSize = 250;
+            splitContainer.Panel1MinSize = 300;
             splitContainer.Panel2.Controls.Add(dataGridViewMetadata);
             splitContainer.Panel2.Padding = new Padding(4, 8, 8, 8);
             splitContainer.Panel2MinSize = 320;
@@ -386,7 +446,7 @@ namespace MetadataManager
             // listViewFiles
             //
             listViewFiles.AllowDrop = true;
-            listViewFiles.Columns.AddRange(new ColumnHeader[] { columnName, columnType, columnSize });
+            listViewFiles.Columns.AddRange(new ColumnHeader[] { columnName, columnType, columnSize, columnRisk });
             listViewFiles.ContextMenuStrip = listContextMenu;
             listViewFiles.Dock = DockStyle.Fill;
             listViewFiles.FullRowSelect = true;
@@ -423,6 +483,11 @@ namespace MetadataManager
             columnSize.TextAlign = HorizontalAlignment.Right;
             columnSize.Width = 64;
             //
+            // columnRisk
+            //
+            columnRisk.Text = "Riesgo";
+            columnRisk.Width = 58;
+            //
             // pictureThumbnail
             //
             pictureThumbnail.BackColor = SystemColors.Window;
@@ -439,7 +504,7 @@ namespace MetadataManager
             //
             // listContextMenu
             //
-            listContextMenu.Items.AddRange(new ToolStripItem[] { listMenuOpen, listMenuOpenFolder, listMenuSeparator, listMenuClean, listMenuRemove });
+            listContextMenu.Items.AddRange(new ToolStripItem[] { listMenuOpen, listMenuOpenFolder, listMenuSeparator, listMenuClean, listMenuSelectiveClean, listMenuBatchEdit, listMenuRename, listMenuRemove });
             listContextMenu.Name = "listContextMenu";
             listContextMenu.Size = new Size(230, 98);
             //
@@ -468,6 +533,25 @@ namespace MetadataManager
             listMenuClean.Size = new Size(230, 22);
             listMenuClean.Text = "Limpiar metadatos";
             listMenuClean.Click += OnCleanRequested;
+            //
+            // listMenuSelectiveClean
+            //
+            listMenuSelectiveClean.Name = "listMenuSelectiveClean";
+            listMenuSelectiveClean.Size = new Size(230, 22);
+            listMenuSelectiveClean.Click += OnSelectiveCleanRequested;
+            //
+            // listMenuBatchEdit
+            //
+            listMenuBatchEdit.Name = "listMenuBatchEdit";
+            listMenuBatchEdit.Size = new Size(230, 22);
+            listMenuBatchEdit.Click += OnBatchEditRequested;
+            //
+            // listMenuRename
+            //
+            listMenuRename.Name = "listMenuRename";
+            listMenuRename.Size = new Size(230, 22);
+            listMenuRename.Text = "Renombrar por lotes...";
+            listMenuRename.Click += OnBatchRenameRequested;
             //
             // listMenuRemove
             //
@@ -619,9 +703,15 @@ namespace MetadataManager
         private ToolStripMenuItem menuExit;
         private ToolStripMenuItem menuTools;
         private ToolStripMenuItem menuClean;
+        private ToolStripMenuItem menuSelectiveClean;
+        private ToolStripMenuItem menuBatchEdit;
+        private ToolStripMenuItem menuShiftDates;
+        private ToolStripMenuItem menuUndo;
+        private ToolStripMenuItem menuRename;
         private ToolStripSeparator menuToolsSeparator1;
         private ToolStripMenuItem menuRemove;
         private ToolStripMenuItem menuClearList;
+        private ToolStripMenuItem menuReload;
         private ToolStripSeparator menuToolsSeparator2;
         private ToolStripMenuItem menuDetectExifTool;
         private ToolStripMenuItem menuConnectExifTool;
@@ -641,6 +731,7 @@ namespace MetadataManager
         private ToolStripSeparator toolStripSeparator3;
         private ToolStripLabel labelFilter;
         private ToolStripTextBox textBoxFilter;
+        private ToolStripComboBox comboRisk;
         private StatusStrip statusStrip;
         private ToolStripStatusLabel statusLabel;
         private ToolStripStatusLabel statusExifTool;
@@ -650,12 +741,16 @@ namespace MetadataManager
         private ColumnHeader columnName;
         private ColumnHeader columnType;
         private ColumnHeader columnSize;
+        private ColumnHeader columnRisk;
         private PictureBox pictureThumbnail;
         private ContextMenuStrip listContextMenu;
         private ToolStripMenuItem listMenuOpen;
         private ToolStripMenuItem listMenuOpenFolder;
         private ToolStripSeparator listMenuSeparator;
         private ToolStripMenuItem listMenuClean;
+        private ToolStripMenuItem listMenuSelectiveClean;
+        private ToolStripMenuItem listMenuBatchEdit;
+        private ToolStripMenuItem listMenuRename;
         private ToolStripMenuItem listMenuRemove;
         private DataGridView dataGridViewMetadata;
         private DataGridViewTextBoxColumn columnProperty;

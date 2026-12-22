@@ -3,6 +3,61 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); el proyecto sigue
 [versionado semántico](https://semver.org/lang/es/).
 
+## [2.2.0] - 2026-12-22
+
+### Añadido
+- **Deshacer** la última limpieza, edición o cambio de nombre por lotes. No sobrescribe archivos
+  modificados después. El historial dura mientras la aplicación está abierta.
+- **Limpieza selectiva**: elige qué quitar (por ejemplo, solo la ubicación) y conserva el resto.
+- **Edición de etiquetas** en varios archivos a la vez y **corrección de la fecha de captura**
+  (requieren ExifTool).
+- Columna de **riesgo** en la lista, calculada en segundo plano, y filtro por nivel.
+- Entrada «Limpiar metadatos» en el menú contextual del Explorador, que se activa en Opciones.
+- Comparación de los metadatos antes y después de limpiar.
+
+### Corregido
+- Leer los metadatos de un archivo impedía que otros programas lo guardaran en ese momento.
+
+## [2.1.0] - 2026-12-22
+
+### Corregido
+- **La vista previa ya no sale boca abajo.** Ocurría con las miniaturas que genera Windows (PDF, Office,
+  vídeo, HEIC…): sus filas vienen en orden inverso al de los iconos, pero con la misma cabecera.
+- Limpiar un GIF animado sin ExifTool lo reducía a un fotograma, y un TIFF de varias páginas, a la
+  primera. El GIF conserva ahora la animación y el TIFF múltiple no se modifica.
+- Limpiar un PNG animado eliminaba la animación.
+- Los JPEG RGB o CMYK con el marcador de Adobe podían cambiar de color al limpiarlos.
+- Los datos añadidos tras el final de un JPEG (vídeo de las fotos en movimiento, miniaturas con su
+  propio EXIF) sobrevivían a la limpieza.
+- La orientación de los PNG se perdía al limpiar.
+- Si fallaba la sustitución de un archivo en una unidad de red, el original podía perderse.
+- Limpiar un documento de Office fallaba con una fecha de normalización anterior a 1980.
+- Las propiedades XMP no aparecían en la tabla, así que tampoco se podían editar.
+- Los `.jfif` se marcaban como extensión incorrecta y los textos ANSI se previsualizaban sin acentos.
+- Un corte durante el guardado podía dejar vacías las preferencias.
+- Un ejecutable que no respondiera podía bloquear la búsqueda de ExifTool.
+
+### Añadido
+- Análisis de privacidad de cada archivo, con nivel de riesgo.
+- Lectura de las propiedades de PDF y Office sin ExifTool.
+- Verificación del archivo tras limpiarlo, con aviso si quedan datos personales.
+- Limpieza de WebP sin ExifTool y sin recomprimir.
+- Vista previa: ampliar, girar y copiar la imagen.
+- Renombrado por lotes con la fecha de captura, la cámara, el nombre original y un contador.
+- Registro de errores inesperados en `%APPDATA%\MetadataManager\errores.log`.
+- `F5` vuelve a leer el archivo y `Ctrl+A` selecciona toda la lista.
+
+### Seguridad
+- Los informes CSV neutralizan los valores que Excel ejecutaría como fórmulas.
+
+### Rendimiento
+- Seleccionar muchos archivos a la vez provoca una sola lectura en lugar de una por archivo.
+
+### Compilación
+- `compilar.cmd` compila, prueba y publica en un paso; tareas y depuración para VS Code.
+- La publicación genera un único archivo, sin `.pdb` sueltos.
+- `global.json` acepta también versiones del SDK posteriores a la 10.
+
 ## [2.0.0] - 2026-10-19
 
 ### Cambios importantes

@@ -20,11 +20,16 @@
   <!-- Metadatos del producto, compartidos por la aplicación y la librería. -->
   <PropertyGroup>
     <Product>MetadataManager</Product>
-    <Version>2.0.0</Version>
+    <Version>2.2.0</Version>
     <Authors>Francisco</Authors>
     <Copyright>Copyright (c) Francisco</Copyright>
     <NeutralLanguage>es</NeutralLanguage>
     <RepositoryUrl>https://github.com/FranciscoFdez05/MetadataManager</RepositoryUrl>
+  </PropertyGroup>
+
+  <!-- El ejecutable único lleva los símbolos dentro: se distribuye un solo archivo. -->
+  <PropertyGroup Condition="'$(PublishSingleFile)' == 'true'">
+    <DebugType>embedded</DebugType>
   </PropertyGroup>
 
   <!-- Compilaciones reproducibles en integración continua. -->

@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 
@@ -116,11 +117,13 @@ namespace MetadataManager.Services
                 Bitmap thumbnail;
                 int orientation;
 
-                using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                using (var stream = SharedFile.OpenRead(path))
                 using (var source = Image.FromStream(stream))
                 {
                     // GDI+ ya ha leído el EXIF al abrir la imagen: no hace falta analizar el archivo otra vez.
-                    orientation = ReadOrientation(source);
+                    // En HEIF el giro forma parte del formato y el decodificador ya lo aplica; el EXIF es
+                    // solo informativo y girar otra vez dejaría la imagen tumbada.
+                    orientation = source.RawFormat.Guid == HeifFormat ? 1 : ReadOrientation(source);
 
                     double scale = Math.Min(1.0, (double)maxSize / Math.Max(source.Width, source.Height));
                     int width = Math.Max(1, (int)(source.Width * scale));
@@ -138,11 +141,14 @@ namespace MetadataManager.Services
 
                 return thumbnail;
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or OutOfMemoryException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or OutOfMemoryException or ExternalException)
             {
                 return null;
             }
         }
+
+        /// <summary>Identificador de HEIF en GDI+. ImageFormat.Heif exige una versión de Windows posterior a la mínima.</summary>
+        private static readonly Guid HeifFormat = new("b96b3cb6-0728-11d3-9d7b-0000f81ef32e");
 
         /// <summary>Etiqueta EXIF de orientación (0x0112).</summary>
         private const int OrientationPropertyId = 0x0112;
@@ -177,7 +183,7 @@ namespace MetadataManager.Services
 
             try
             {
-                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                using var stream = SharedFile.OpenRead(path);
 
                 buffer = new byte[MaxTextBytes];
                 read = stream.Read(buffer, 0, buffer.Length);
@@ -192,9 +198,24 @@ namespace MetadataManager.Services
             Encoding? encoding = DetectEncoding(buffer, read, out int offset);
             if (encoding is null) return null;
 
-            string summary = Summarize(encoding.GetString(buffer, offset, read - offset));
+            string summary = Summarize(Decode(encoding, buffer, offset, read - offset));
 
             return summary.Length == 0 ? null : summary;
+        }
+
+        /// <summary>
+        /// Decodifica el fragmento. Un texto sin marca que no es UTF-8 válido suele ser ANSI (Windows
+        /// en español): se lee como Latin-1 para no llenar la vista previa de caracteres de sustitución.
+        /// </summary>
+        private static string Decode(Encoding encoding, byte[] buffer, int offset, int count)
+        {
+            string text = encoding.GetString(buffer, offset, count);
+            int invalid = text.IndexOf('\uFFFD');
+
+            // El corte a MaxTextBytes puede partir el último carácter: eso no indica otra codificación.
+            return offset == 0 && invalid >= 0 && invalid < text.Length - 1
+                ? Encoding.Latin1.GetString(buffer, offset, count)
+                : text;
         }
 
         /// <summary>

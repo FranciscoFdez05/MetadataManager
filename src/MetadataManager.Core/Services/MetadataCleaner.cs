@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
@@ -40,6 +41,9 @@ namespace MetadataManager.Services
         string Message)
     {
         public bool Success => Scope != CleanScope.Failed;
+
+        /// <summary>Qué ha cambiado exactamente en los metadatos.</summary>
+        public IReadOnlyList<MetadataChange> Changes { get; init; } = Array.Empty<MetadataChange>();
     }
 
     /// <summary>
@@ -58,6 +62,7 @@ namespace MetadataManager.Services
 
             string target;
             string? backup;
+            var before = MetadataService.Read(path, cancellationToken);
 
             try
             {
@@ -78,10 +83,19 @@ namespace MetadataManager.Services
             {
                 // Una copia limpia a medias no debe quedarse junto al original.
                 if (options.OutputMode == CleanOutputMode.Copy && target != path) TryDelete(target);
+                if (backup is not null) TryDelete(backup);
                 throw;
             }
 
+            // El archivo no ha cambiado: su copia de seguridad solo estorbaría.
+            if (result.Scope == CleanScope.Failed && backup is not null)
+            {
+                TryDelete(backup);
+                backup = null;
+            }
+
             result = result with { Path = path, OutputPath = target, BackupPath = backup };
+            if (result.Success) result = Verify(result, before, options.Kinds);
 
             if (result.Scope == CleanScope.Failed && options.OutputMode == CleanOutputMode.Copy && target != path)
             {
@@ -107,6 +121,7 @@ namespace MetadataManager.Services
                 case CleanOutputMode.Backup:
                     string backup = GetAvailablePath(path + ".bak");
                     File.Copy(path, backup);
+                    File.SetCreationTime(backup, File.GetCreationTime(path));   // para restaurarlo tal cual
                     return (path, backup);
 
                 case CleanOutputMode.Copy:
@@ -146,7 +161,17 @@ namespace MetadataManager.Services
             var originalTimes = ReadFileTimes(path);
             CleanResult result;
 
-            if (options.UseExifTool && ExifTool.Locate() is string exifTool)
+            if (options.Kinds is not null)
+            {
+                result = await CleanKindsAsync(path, options, options.Kinds, cancellationToken).ConfigureAwait(false);
+            }
+            else if (IsDocument(path) && await CleanWithoutExifToolAsync(path, options, cancellationToken).ConfigureAwait(false) is { Scope: CleanScope.Complete } document)
+            {
+                // ExifTool no escribe en Office, y en los PDF añade los cambios al final: los metadatos
+                // borrados siguen dentro del archivo y se pueden recuperar.
+                result = document;
+            }
+            else if (options.UseExifTool && ExifTool.Locate() is string exifTool)
             {
                 int orientation = options.PreserveOrientation ? ReadOrientation(path) : 1;
 
@@ -163,8 +188,91 @@ namespace MetadataManager.Services
                 result = await CleanWithoutExifToolAsync(path, options, cancellationToken).ConfigureAwait(false);
             }
 
-            ApplyFileTimes(path, options, originalTimes);
+            ApplyFileTimes(path, options, originalTimes, result.Success);
             return result;
+        }
+
+        private static bool IsDocument(string path) =>
+            FileTypes.IsOpenXml(path) || Path.GetExtension(path).Equals(".pdf", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Limpieza selectiva. JPEG, PDF y Office se tratan con código propio; el resto necesita ExifTool.
+        /// </summary>
+        private static async Task<CleanResult> CleanKindsAsync(
+            string path, CleanOptions options, IReadOnlySet<PrivacyKind> kinds, CancellationToken cancellationToken)
+        {
+            try
+            {
+                if (FileTypes.IsOpenXml(path))
+                {
+                    await Task.Run(() => OpenXmlCleaner.Clean(path, options.StandardDate, kinds), cancellationToken).ConfigureAwait(false);
+                    return Result(path, CleanScope.Complete, CoreStrings.CleanSelectiveDone);
+                }
+
+                if (IsDocument(path))
+                {
+                    await Task.Run(() => PdfCleaner.Clean(path, options.StandardDate, kinds), cancellationToken).ConfigureAwait(false);
+                    return Result(path, CleanScope.Complete, CoreStrings.CleanSelectiveDone);
+                }
+
+                if (FileTypes.IsImage(path))
+                {
+                    byte[] original = await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false);
+
+                    if (SelectiveJpegCleaner.Clean(original, kinds) is byte[] clean)
+                    {
+                        SafeFileWriter.ReplaceContents(path, clean);
+                        return Result(path, CleanScope.Complete, CoreStrings.CleanSelectiveDone);
+                    }
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                return Result(path, CleanScope.Failed, ex.Message);
+            }
+
+            if (!options.UseExifTool || ExifTool.Locate() is not string exifTool || !ExifWritableTags.SupportsWriting(path))
+            {
+                return Result(path, CleanScope.Failed, CoreStrings.CleanSelectiveUnsupported);
+            }
+
+            var stripped = await ExifTool.StripKindsAsync(exifTool, path, kinds, cancellationToken).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            return stripped.Success
+                ? Result(path, CleanScope.Complete, CoreStrings.CleanSelectiveDone)
+                : Result(path, CleanScope.Failed, stripped.Message);
+        }
+
+        /// <summary>
+        /// Vuelve a leer el archivo limpio: si todavía hay datos personales el resultado deja de
+        /// darse por completo y el mensaje dice cuáles, en lugar de transmitir una falsa seguridad.
+        /// </summary>
+        private static CleanResult Verify(CleanResult result, IReadOnlyList<Models.MetadataEntry> before, IReadOnlySet<PrivacyKind>? kinds)
+        {
+            // Sin token: el archivo ya está limpio y cancelar aquí solo ocultaría el resultado.
+            var after = MetadataService.Read(result.OutputPath);
+            result = result with { Changes = MetadataComparer.Compare(before, after) };
+            if (result.Scope != CleanScope.Complete) return result;
+
+            // En la selectiva cuenta cualquier dato pedido que siga con su valor original; los que se
+            // sustituyen por uno neutro (fechas, generador del PDF) no son un resto.
+            var previous = before.Select(entry => (entry.DisplayName, entry.Value)).ToHashSet();
+
+            var remaining = PrivacyAnalyzer.Analyze(after)
+                .Where(finding => kinds is null
+                    ? finding.Risk >= PrivacyRisk.Medium
+                    : kinds.Contains(finding.Kind) && finding.Entries.Any(entry => previous.Contains((entry.DisplayName, entry.Value))))
+                .Select(finding => PrivacyAnalyzer.Describe(finding.Kind).ToLower(System.Globalization.CultureInfo.CurrentCulture))
+                .ToList();
+
+            return remaining.Count == 0
+                ? result
+                : result with
+                {
+                    Scope = CleanScope.Partial,
+                    Message = result.Message + " " + Format(CoreStrings.CleanResidual, string.Join(", ", remaining))
+                };
         }
 
         /// <summary>Cuando ExifTool falla se reintenta con los medios propios de la aplicación.</summary>
@@ -186,11 +294,11 @@ namespace MetadataManager.Services
             }
         }
 
-        private static void ApplyFileTimes(string path, CleanOptions options, (DateTime Creation, DateTime LastWrite, DateTime LastAccess) original)
+        private static void ApplyFileTimes(string path, CleanOptions options, (DateTime Creation, DateTime LastWrite, DateTime LastAccess) original, bool success)
         {
             if (!File.Exists(path)) return;
 
-            if (options.ResetFileDates) MetadataEditor.SetFileTimes(path, options.StandardDate);
+            if (success && options.ResetFileDates && options.Removes(PrivacyKind.Date)) MetadataEditor.SetFileTimes(path, options.StandardDate);
             else MetadataEditor.SetFileTimes(path, original.Creation, original.LastWrite, original.LastAccess);
         }
 
@@ -275,6 +383,12 @@ namespace MetadataManager.Services
                 return Result(path, CleanScope.Complete, message);
             }
 
+            // Regenerar la imagen solo conserva la primera página: es preferible no tocarla.
+            if (HasSeveralFrames(original))
+            {
+                return Result(path, CleanScope.TimestampsOnly, CoreStrings.CleanMultiPage);
+            }
+
             if (!TryReencode(path, extension, original, orientation))
             {
                 return Result(path, CleanScope.TimestampsOnly,
@@ -290,7 +404,7 @@ namespace MetadataManager.Services
         {
             try
             {
-                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                using var stream = SharedFile.OpenRead(path);
                 return ReadOrientation(stream);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
@@ -319,6 +433,21 @@ namespace MetadataManager.Services
             }
 
             return 1;
+        }
+
+        /// <summary>Indica si la imagen tiene varias páginas (TIFF) o fotogramas.</summary>
+        private static bool HasSeveralFrames(byte[] data)
+        {
+            try
+            {
+                using var input = new MemoryStream(data, writable: false);
+                using var image = Image.FromStream(input, useEmbeddedColorManagement: false, validateImageData: false);
+                return image.FrameDimensionsList.Any(id => image.GetFrameCount(new FrameDimension(id)) > 1);
+            }
+            catch (Exception ex) when (ex is ArgumentException or ExternalException or OutOfMemoryException)
+            {
+                return false;   // ilegible: TryReencode informará del fallo
+            }
         }
 
         /// <summary>

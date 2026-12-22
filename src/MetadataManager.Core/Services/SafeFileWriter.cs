@@ -29,21 +29,53 @@ namespace MetadataManager.Services
 
                 try
                 {
-                    File.Replace(temporary, path, destinationBackupFileName: null, ignoreMetadataErrors: true);
+                    try
+                    {
+                        File.Replace(temporary, path, destinationBackupFileName: null, ignoreMetadataErrors: true);
+                    }
+                    catch (Exception ex) when (ex is IOException or PlatformNotSupportedException or UnauthorizedAccessException)
+                    {
+                        // File.Replace no funciona en algunos sistemas de ficheros de red.
+                        SwapByRenaming(temporary, path);
+                    }
                 }
-                catch (Exception ex) when (ex is IOException or PlatformNotSupportedException or UnauthorizedAccessException)
+                finally
                 {
-                    // File.Replace no funciona en algunos sistemas de ficheros de red: se reintenta en dos pasos.
-                    File.Delete(path);
-                    File.Move(temporary, path);
+                    if (readOnly && File.Exists(path)) File.SetAttributes(path, attributes);
                 }
-
-                if (readOnly) File.SetAttributes(path, attributes);
             }
             finally
             {
                 TryDelete(temporary);
             }
+        }
+
+        /// <summary>
+        /// Sustituye el archivo renombrando. El original se aparta en lugar de borrarse, de modo que
+        /// si falla el segundo paso (red caída, permisos) se devuelve a su sitio y no se pierde nada.
+        /// </summary>
+        internal static void SwapByRenaming(string temporary, string path)
+        {
+            if (!File.Exists(path))
+            {
+                File.Move(temporary, path);
+                return;
+            }
+
+            string aside = temporary + ".old";
+            File.Move(path, aside);
+
+            try
+            {
+                File.Move(temporary, path);
+            }
+            catch
+            {
+                File.Move(aside, path);
+                throw;
+            }
+
+            TryDelete(aside);
         }
 
         private static void TryDelete(string path)
