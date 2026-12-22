@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "MetadataManager",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "Compilar",
+      "program": "${workspaceFolder}/src/MetadataManager/bin/Debug/net10.0-windows/MetadataManager.exe",
+      "cwd": "${workspaceFolder}"
+    }
+  ]
+}

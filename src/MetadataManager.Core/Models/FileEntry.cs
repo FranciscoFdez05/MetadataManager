@@ -60,12 +60,27 @@ namespace MetadataManager.Models
         /// <summary>Tamaño en bytes leído en la última actualización; -1 en carpetas o si no se pudo leer.</summary>
         public long Length { get; private set; } = -1;
 
+        /// <summary>Riesgo para la privacidad; null si aún no se ha calculado o el formato no permite saberlo.</summary>
+        public Services.PrivacyRisk? Risk { get; private set; }
+
+        /// <summary>El riesgo ya se ha calculado para el contenido actual del archivo.</summary>
+        public bool IsRiskKnown { get; private set; }
+
+        public void SetRisk(Services.PrivacyRisk? risk)
+        {
+            Risk = risk;
+            IsRiskKnown = true;
+        }
+
         public string DisplayName =>
             IsDirectory ? new DirectoryInfo(Path).Name : System.IO.Path.GetFileName(Path);
 
         /// <summary>Vuelve a leer el tamaño del disco.</summary>
         public void Refresh()
         {
+            Risk = null;
+            IsRiskKnown = false;
+
             if (IsDirectory)
             {
                 Length = -1;

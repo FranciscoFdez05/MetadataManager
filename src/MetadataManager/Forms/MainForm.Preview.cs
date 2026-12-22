@@ -79,18 +79,86 @@ namespace MetadataManager
             pictureThumbnail.Image = result.Image;
             _preview?.Dispose();
             _preview = result.Image;
+            _previewPath = path;
+            _previewQuarterTurns = 0;
             _previewText = result.Text;
             _blockedPreviewPath = result.Kind == PreviewKind.Blocked ? path : null;
 
-            // Los iconos del shell son pequeños: ampliarlos los deja borrosos, así que solo se centran.
-            pictureThumbnail.SizeMode = result.Image is not null &&
-                result.Image.Width <= pictureThumbnail.ClientSize.Width &&
-                result.Image.Height <= pictureThumbnail.ClientSize.Height
-                    ? PictureBoxSizeMode.CenterImage
-                    : PictureBoxSizeMode.Zoom;
-
+            pictureThumbnail.SizeMode = ChooseSizeMode(result.Image, pictureThumbnail.ClientSize);
             pictureThumbnail.Cursor = _blockedPreviewPath is null ? Cursors.Default : Cursors.Hand;
             pictureThumbnail.Invalidate();
+        }
+
+        /// <summary>Los iconos del shell son pequeños: ampliarlos los deja borrosos, así que solo se centran.</summary>
+        internal static PictureBoxSizeMode ChooseSizeMode(Image? image, Size available) =>
+            image is not null && image.Width <= available.Width && image.Height <= available.Height
+                ? PictureBoxSizeMode.CenterImage
+                : PictureBoxSizeMode.Zoom;
+
+        /// <summary>Menú contextual de la vista previa: ampliar, girar y copiar.</summary>
+        private void InitializePreviewMenu()
+        {
+            // Registrado en components: se libera con el formulario.
+            var menu = new ContextMenuStrip(components);
+            menu.Items.Add(Strings.PreviewEnlarge, null, (_, _) => EnlargePreview());
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(Strings.PreviewRotateLeft, null, (_, _) => RotatePreview(3));
+            menu.Items.Add(Strings.PreviewRotateRight, null, (_, _) => RotatePreview(1));
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(Strings.PreviewCopy, null, (_, _) => CopyPreview());
+            menu.Opening += (_, e) => e.Cancel = _preview is null;
+
+            pictureThumbnail.ContextMenuStrip = menu;
+            pictureThumbnail.DoubleClick += (_, _) => EnlargePreview();
+        }
+
+        /// <summary>Gira solo lo que se ve en pantalla; el archivo no se modifica.</summary>
+        /// <param name="quarterTurns">Cuartos de vuelta en el sentido de las agujas del reloj.</param>
+        private void RotatePreview(int quarterTurns)
+        {
+            if (_preview is null) return;
+
+            _preview.RotateFlip(ToRotation(quarterTurns));
+            _previewQuarterTurns = (_previewQuarterTurns + quarterTurns) % 4;
+            pictureThumbnail.SizeMode = ChooseSizeMode(_preview, pictureThumbnail.ClientSize);
+            pictureThumbnail.Invalidate();
+        }
+
+        private static RotateFlipType ToRotation(int quarterTurns) => quarterTurns switch
+        {
+            1 => RotateFlipType.Rotate90FlipNone,
+            2 => RotateFlipType.Rotate180FlipNone,
+            3 => RotateFlipType.Rotate270FlipNone,
+            _ => RotateFlipType.RotateNoneFlipNone
+        };
+
+        private void EnlargePreview()
+        {
+            if (_preview is null || _previewPath is null) return;
+
+            using var window = new PreviewForm(
+                _previewPath,
+                new Bitmap(_preview),
+                ToRotation(_previewQuarterTurns),
+                _allowedPreviews.Contains(_previewPath));
+
+            window.ShowDialog(this);
+        }
+
+        private void CopyPreview()
+        {
+            if (_preview is null) return;
+
+            try
+            {
+                Clipboard.SetImage(_preview);
+                SetStatus(Strings.StatusImageCopied);
+            }
+            catch (ExternalException ex)
+            {
+                // Otro programa tiene el portapapeles abierto.
+                ShowError(Strings.ErrorCopy, ex);
+            }
         }
 
         /// <summary>Dibuja el texto de la vista previa cuando no hay imagen que mostrar.</summary>

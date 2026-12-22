@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Windows.Forms;
 using MetadataManager.Resources;
 using MetadataManager.Services;
+using MetadataManager.UI;
 
 namespace MetadataManager
 {
@@ -13,6 +14,8 @@ namespace MetadataManager
     public partial class OptionsForm : Form
     {
         private const string DateFormat = "yyyy-MM-dd HH:mm:ss";
+
+        private readonly ExplorerMenu _explorerMenu = new();
 
         public OptionsForm(AppSettings settings)
         {
@@ -45,6 +48,8 @@ namespace MetadataManager
             checkUseExifTool.Checked = Settings.UseExifTool;
             checkShowThumbnail.Checked = Settings.ShowThumbnail;
 
+            checkExplorerMenu.Checked = _explorerMenu.IsRegistered;
+
             checkUseExifTool.Enabled = ExifTool.IsAvailable;
         }
 
@@ -66,6 +71,7 @@ namespace MetadataManager
             groupInterface.Text = Strings.OptionsGroupInterface;
             labelLanguage.Text = Strings.OptionsLanguage;
             checkShowThumbnail.Text = Strings.OptionsShowThumbnail;
+            checkExplorerMenu.Text = Strings.OptionsExplorerMenu;
             labelRestart.Text = Strings.OptionsRestart;
             buttonAccept.Text = Strings.ButtonAccept;
             buttonCancel.Text = Strings.ButtonCancel;
@@ -96,12 +102,30 @@ namespace MetadataManager
             Settings.UseExifTool = checkUseExifTool.Checked;
             Settings.ShowThumbnail = checkShowThumbnail.Checked;
 
+            ApplyExplorerMenu();
+
             Settings.Language = comboLanguage.SelectedIndex switch
             {
                 1 => Localization.Spanish,
                 2 => Localization.English,
                 _ => Localization.Automatic
             };
+        }
+
+        /// <summary>El registro de Windows es la única constancia de esta opción: no se duplica en el .ini.</summary>
+        private void ApplyExplorerMenu()
+        {
+            if (checkExplorerMenu.Checked == _explorerMenu.IsRegistered) return;
+
+            try
+            {
+                if (checkExplorerMenu.Checked) _explorerMenu.Register(Application.ExecutablePath);
+                else _explorerMenu.Unregister();
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or System.IO.IOException)
+            {
+                MessageBox.Show(this, ex.Message, Strings.TitleOptions, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
     }
 }

@@ -20,9 +20,6 @@ namespace MetadataManager
         /// <summary>Espera tras la última pulsación antes de aplicar el filtro de propiedades.</summary>
         private const int FilterDelayMilliseconds = 200;
 
-        /// <summary>Archivos que se limpian a la vez: suficiente para solapar disco y ExifTool sin saturar el equipo.</summary>
-        private static readonly int CleanParallelism = Math.Clamp(Environment.ProcessorCount / 2, 1, 4);
-
         /// <summary>LVM_SCROLL: desplaza el contenido de un ListView.</summary>
         private const int LvmScroll = 0x1000 + 20;
 
@@ -46,6 +43,13 @@ namespace MetadataManager
         private readonly ToolStripStatusLabel _statusCancel;
         private Image? _preview;
         private string? _previewText;
+
+        /// <summary>Archivo al que corresponde la vista previa y giro que le ha dado el usuario.</summary>
+        private string? _previewPath;
+        private int _previewQuarterTurns;
+
+        /// <summary>Ya hay una lectura en cola para la selección actual.</summary>
+        private bool _selectionLoadPending;
 
         /// <summary>Archivo cuya vista previa espera la autorización del usuario.</summary>
         private string? _blockedPreviewPath;
@@ -112,9 +116,12 @@ namespace MetadataManager
             Disposed += (_, _) =>
             {
                 _filterTimer.Dispose();
+                _riskCancellation?.Dispose();
+                _undoStore.Dispose();
                 _categoryFont.Dispose();
             };
 
+            InitializePreviewMenu();
             ApplyLocalization();
             ApplyGlyphs();
             LoadWindowIcon();
@@ -160,6 +167,7 @@ namespace MetadataManager
 
             RestoreSplitterDistance();
             FitFileColumns();
+            _ = Task.Run(_undoStore.PurgeAbandoned);
 
             if (_initialPaths.Length > 0) _ = AddPathsAsync(_initialPaths);
         }
@@ -189,6 +197,7 @@ namespace MetadataManager
                 return;
             }
 
+            _closing.Cancel();
             _loadCancellation?.Cancel();
             _operationCancellation?.Cancel();
             SaveSettings();
@@ -274,6 +283,9 @@ namespace MetadataManager
             menuClean.Text = Strings.MenuClean;
             menuRemove.Text = Strings.MenuRemove;
             menuClearList.Text = Strings.MenuClearList;
+            menuReload.Text = Strings.MenuReload;
+            menuRename.Text = Strings.MenuRename;
+            listMenuRename.Text = Strings.MenuRename;
             menuDetectExifTool.Text = Strings.MenuDetectExifTool;
             menuConnectExifTool.Text = Strings.MenuConnectExifTool;
             menuOptions.Text = Strings.MenuOptions;
@@ -298,6 +310,19 @@ namespace MetadataManager
             columnName.Text = Strings.ColumnName;
             columnType.Text = Strings.ColumnType;
             columnSize.Text = Strings.ColumnSize;
+            columnRisk.Text = Strings.ColumnRisk;
+
+            comboRisk.Items.AddRange(new object[] { Strings.RiskFilterAll, Strings.RiskFilterHigh, Strings.RiskFilterMedium, Strings.RiskFilterLow });
+            comboRisk.SelectedIndex = 0;
+            comboRisk.ToolTipText = Strings.TipRiskFilter;
+            comboRisk.SelectedIndexChanged += OnRiskFilterChanged;
+
+            menuSelectiveClean.Text = Strings.MenuSelectiveClean;
+            listMenuSelectiveClean.Text = Strings.MenuSelectiveClean;
+            menuBatchEdit.Text = Strings.MenuBatchEdit;
+            listMenuBatchEdit.Text = Strings.MenuBatchEdit;
+            menuShiftDates.Text = Strings.MenuShiftDates;
+            menuUndo.Text = Strings.MenuUndo;
             columnProperty.HeaderText = Strings.ColumnProperty;
             columnValue.HeaderText = Strings.ColumnValue;
 
@@ -343,7 +368,7 @@ namespace MetadataManager
         {
             bool hasSelection = listViewFiles.SelectedItems.Count > 0;
             bool hasFileSelection = SelectedItems.Any(item => (item.Tag as FileEntry)?.IsFile == true);
-            bool hasItems = listViewFiles.Items.Count > 0;
+            bool hasItems = _allItems.Count > 0;
 
             buttonRemove.Enabled = hasSelection;
             menuRemove.Enabled = hasSelection;
@@ -352,11 +377,22 @@ namespace MetadataManager
             buttonClean.Enabled = hasFileSelection && !_isBusy;
             menuClean.Enabled = buttonClean.Enabled;
             listMenuClean.Enabled = buttonClean.Enabled;
+            menuRename.Enabled = buttonClean.Enabled;
+            listMenuRename.Enabled = buttonClean.Enabled;
+
+            foreach (var item in new[] { menuSelectiveClean, listMenuSelectiveClean, menuBatchEdit, listMenuBatchEdit, menuShiftDates })
+            {
+                item.Enabled = buttonClean.Enabled;
+            }
+
+            menuUndo.Enabled = _undo.Last is not null && !_isBusy;
+            menuUndo.Text = _undo.Last is UndoOperation last ? $"{Strings.MenuUndo}: {last.Description}" : Strings.MenuUndo;
 
             buttonExport.Enabled = hasSelection;
             menuExport.Enabled = hasSelection;
-            menuExportBatch.Enabled = hasItems && !_isBusy;
+            menuExportBatch.Enabled = listViewFiles.Items.Count > 0 && !_isBusy;
             menuClearList.Enabled = hasItems;
+            menuReload.Enabled = hasSelection;
         }
 
         private void UpdateExifToolStatus()
@@ -391,6 +427,7 @@ namespace MetadataManager
 
             UseWaitCursor = busy;
             UpdateCommandStates();
+            if (!busy) StartRiskScan();
         }
 
         /// <summary>Pide que se detenga la operación en curso; los archivos ya terminados se conservan.</summary>

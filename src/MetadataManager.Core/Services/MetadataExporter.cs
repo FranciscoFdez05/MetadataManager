@@ -189,11 +189,29 @@ namespace MetadataManager.Services
         private static void WriteQuoted(TextWriter writer, string value)
         {
             writer.Write('"');
+            if (LooksLikeFormula(value)) writer.Write('\'');
 
             if (value.Contains('"', StringComparison.Ordinal)) writer.Write(value.Replace("\"", "\"\"", StringComparison.Ordinal));
             else writer.Write(value);
 
             writer.Write('"');
+        }
+
+        /// <summary>
+        /// Los metadatos vienen de archivos ajenos: Excel ejecutaría como fórmula un autor que
+        /// empiece por «=». El apóstrofo inicial hace que lo trate como texto. Los números con signo
+        /// (coordenadas, compensación de exposición) se dejan tal cual.
+        /// </summary>
+        private static bool LooksLikeFormula(string value)
+        {
+            if (value.Length == 0) return false;
+
+            return value[0] switch
+            {
+                '=' or '@' or '\t' or '\r' => true,
+                '+' or '-' => value.AsSpan().IndexOfAny("(|!") >= 0,
+                _ => false
+            };
         }
 
         private static void WriteJsonProperties(Utf8JsonWriter json, IEnumerable<MetadataEntry> entries)

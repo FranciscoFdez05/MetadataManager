@@ -18,11 +18,12 @@ public class FileColumnLayoutTests
             Assert.True(widths[0] >= FileColumnLayout.MinName, $"Nombre a {available} px: {widths[0]}");
             Assert.True(widths[1] >= FileColumnLayout.MinType, $"Tipo a {available} px: {widths[1]}");
             Assert.True(widths[2] >= FileColumnLayout.MinSize, $"Tamaño a {available} px: {widths[2]}");
+            Assert.True(widths[3] >= FileColumnLayout.MinRisk, $"Riesgo a {available} px: {widths[3]}");
         }
     }
 
     [Fact]
-    public void The_three_columns_fill_the_width_exactly()
+    public void The_columns_fill_the_width_exactly()
     {
         for (int available = 1; available <= MaxWidth; available++)
         {
@@ -31,18 +32,19 @@ public class FileColumnLayoutTests
             // Por debajo del mínimo se aceptan los mínimos; por encima, ni hueco ni desbordamiento.
             int expected = available < FileColumnLayout.Minimum ? FileColumnLayout.Minimum : available;
 
-            Assert.Equal(expected, widths[0] + widths[1] + widths[2]);
+            Assert.Equal(expected, widths.Sum());
         }
     }
 
     [Fact]
-    public void A_narrow_panel_still_keeps_the_three_columns()
+    public void A_narrow_panel_still_keeps_every_column()
     {
         int[] widths = FileColumnLayout.Distribute(120);
 
         Assert.Equal(FileColumnLayout.MinName, widths[0]);
         Assert.Equal(FileColumnLayout.MinType, widths[1]);
         Assert.Equal(FileColumnLayout.MinSize, widths[2]);
+        Assert.Equal(FileColumnLayout.MinRisk, widths[3]);
     }
 
     [Fact]
@@ -51,7 +53,7 @@ public class FileColumnLayoutTests
         int[] narrow = FileColumnLayout.Distribute(400);
         int[] wide = FileColumnLayout.Distribute(1200);
 
-        Assert.True(wide[0] - narrow[0] > 700);
+        Assert.True(wide[0] - narrow[0] > 600);
         Assert.True(wide[1] <= 160);
         Assert.True(wide[2] <= 110);
     }

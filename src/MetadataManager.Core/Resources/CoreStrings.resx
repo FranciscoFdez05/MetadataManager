@@ -376,4 +376,130 @@
   <data name="ExportFileCount" xml:space="preserve">
     <value>Archivos: {0}</value>
   </data>
+  <data name="CategoryPrivacy" xml:space="preserve">
+    <value>Privacidad</value>
+  </data>
+  <data name="CategoryDocument" xml:space="preserve">
+    <value>Documento</value>
+  </data>
+  <data name="PrivacyRisk" xml:space="preserve">
+    <value>Nivel de riesgo</value>
+  </data>
+  <data name="PrivacyRiskHigh" xml:space="preserve">
+    <value>Alto: revela dónde se creó el archivo</value>
+  </data>
+  <data name="PrivacyRiskMedium" xml:space="preserve">
+    <value>Medio: contiene datos que identifican a alguien</value>
+  </data>
+  <data name="PrivacyRiskLow" xml:space="preserve">
+    <value>Bajo: solo datos técnicos o fechas</value>
+  </data>
+  <data name="PrivacyRiskNone" xml:space="preserve">
+    <value>Ninguno: no se han encontrado datos personales</value>
+  </data>
+  <data name="PrivacyLocation" xml:space="preserve">
+    <value>Ubicación</value>
+  </data>
+  <data name="PrivacyPerson" xml:space="preserve">
+    <value>Personas y organizaciones</value>
+  </data>
+  <data name="PrivacySerialNumber" xml:space="preserve">
+    <value>Números de serie</value>
+  </data>
+  <data name="PrivacyComment" xml:space="preserve">
+    <value>Comentarios y descripciones</value>
+  </data>
+  <data name="PrivacyDevice" xml:space="preserve">
+    <value>Dispositivo</value>
+  </data>
+  <data name="PrivacySoftware" xml:space="preserve">
+    <value>Programa</value>
+  </data>
+  <data name="PrivacyDate" xml:space="preserve">
+    <value>Fechas</value>
+  </data>
+  <data name="DocTitle" xml:space="preserve">
+    <value>Título</value>
+  </data>
+  <data name="DocAuthor" xml:space="preserve">
+    <value>Autor</value>
+  </data>
+  <data name="DocLastModifiedBy" xml:space="preserve">
+    <value>Última modificación por</value>
+  </data>
+  <data name="DocSubject" xml:space="preserve">
+    <value>Asunto</value>
+  </data>
+  <data name="DocDescription" xml:space="preserve">
+    <value>Descripción</value>
+  </data>
+  <data name="DocKeywords" xml:space="preserve">
+    <value>Palabras clave</value>
+  </data>
+  <data name="DocCategory" xml:space="preserve">
+    <value>Categoría</value>
+  </data>
+  <data name="DocRevision" xml:space="preserve">
+    <value>Revisión</value>
+  </data>
+  <data name="DocCreated" xml:space="preserve">
+    <value>Creado</value>
+  </data>
+  <data name="DocModified" xml:space="preserve">
+    <value>Modificado</value>
+  </data>
+  <data name="DocPrinted" xml:space="preserve">
+    <value>Última impresión</value>
+  </data>
+  <data name="DocCompany" xml:space="preserve">
+    <value>Empresa</value>
+  </data>
+  <data name="DocManager" xml:space="preserve">
+    <value>Responsable</value>
+  </data>
+  <data name="DocApplication" xml:space="preserve">
+    <value>Aplicación</value>
+  </data>
+  <data name="DocProducer" xml:space="preserve">
+    <value>Generador del PDF</value>
+  </data>
+  <data name="DocTemplate" xml:space="preserve">
+    <value>Plantilla</value>
+  </data>
+  <data name="DocEditingMinutes" xml:space="preserve">
+    <value>Minutos de edición</value>
+  </data>
+  <data name="DocPages" xml:space="preserve">
+    <value>Páginas</value>
+  </data>
+  <data name="DocReviewers" xml:space="preserve">
+    <value>Autores de comentarios y cambios</value>
+  </data>
+  <data name="ValuePdfTooLarge" xml:space="preserve">
+    <value>El PDF es demasiado grande para leer sus propiedades.</value>
+  </data>
+  <data name="CleanMultiPage" xml:space="preserve">
+    <value>La imagen tiene varias páginas y regenerarla las perdería: solo se ajustaron las fechas. Instala ExifTool para eliminar sus metadatos.</value>
+  </data>
+  <data name="CleanResidual" xml:space="preserve">
+    <value>Aún quedan datos: {0}.</value>
+  </data>
+  <data name="UndoBackupMissing" xml:space="preserve">
+    <value>Ya no existe la copia de seguridad.</value>
+  </data>
+  <data name="UndoModified" xml:space="preserve">
+    <value>El archivo se ha modificado después: no se toca para no perder esos cambios.</value>
+  </data>
+  <data name="BatchUnsupported" xml:space="preserve">
+    <value>No se pueden escribir etiquetas en este formato.</value>
+  </data>
+  <data name="BatchNoChanges" xml:space="preserve">
+    <value>Sin cambios: el archivo no tiene esas fechas o ya tenía esos valores.</value>
+  </data>
+  <data name="CleanSelectiveDone" xml:space="preserve">
+    <value>Eliminados los datos elegidos.</value>
+  </data>
+  <data name="CleanSelectiveUnsupported" xml:space="preserve">
+    <value>La limpieza selectiva de este formato necesita ExifTool: el archivo no se ha modificado.</value>
+  </data>
 </root>

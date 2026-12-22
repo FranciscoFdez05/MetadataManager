@@ -87,9 +87,11 @@ namespace MetadataManager
 
             try
             {
+                await StopRiskScanAsync().ConfigureAwait(true);
                 await MetadataEditor.ApplyTagAsync(file.Path, entry.EditTarget ?? entry.Name, newValue).ConfigureAwait(true);
-                SetStatus(string.Format(CultureInfo.CurrentCulture, Strings.StatusUpdated, entry.DisplayName));
+                RefreshItems(new[] { file.Path });
                 await LoadSelectedMetadataAsync().ConfigureAwait(true);
+                SetStatus(string.Format(CultureInfo.CurrentCulture, Strings.StatusUpdated, entry.DisplayName));
             }
             catch (Exception ex)
             {

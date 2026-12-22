@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace MetadataManager.Services
 {
@@ -22,6 +23,15 @@ namespace MetadataManager.Services
 
         /// <summary>Qué se hace con el archivo original.</summary>
         public CleanOutputMode OutputMode { get; set; } = CleanOutputMode.Overwrite;
+
+        /// <summary>
+        /// Limpieza selectiva: solo se quitan los datos de estos tipos y se conserva el resto.
+        /// Null (lo normal) lo elimina todo.
+        /// </summary>
+        public IReadOnlySet<PrivacyKind>? Kinds { get; set; }
+
+        /// <summary>Indica si hay que quitar los datos de ese tipo.</summary>
+        internal bool Removes(PrivacyKind kind) => Kinds is null || Kinds.Contains(kind);
 
         public static CleanOptions Default => new();
     }

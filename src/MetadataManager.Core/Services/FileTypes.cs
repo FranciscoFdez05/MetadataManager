@@ -14,7 +14,7 @@ namespace MetadataManager.Services
     {
         public static readonly IReadOnlySet<string> ImageExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            ".jpg", ".jpeg", ".jpe", ".png", ".bmp", ".gif", ".tif", ".tiff", ".webp", ".heic", ".heif"
+            ".jpg", ".jpeg", ".jpe", ".jfif", ".png", ".bmp", ".gif", ".tif", ".tiff", ".webp", ".heic", ".heif"
         };
 
         public static readonly IReadOnlySet<string> OpenXmlExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -39,6 +39,7 @@ namespace MetadataManager.Services
             [".jpg"] = () => CoreStrings.TypeJpegImage,
             [".jpeg"] = () => CoreStrings.TypeJpegImage,
             [".jpe"] = () => CoreStrings.TypeJpegImage,
+            [".jfif"] = () => CoreStrings.TypeJpegImage,
             [".png"] = () => CoreStrings.TypePngImage,
             [".gif"] = () => CoreStrings.TypeGifImage,
             [".bmp"] = () => CoreStrings.TypeBmpImage,
@@ -96,7 +97,7 @@ namespace MetadataManager.Services
             {
                 if (!File.Exists(path)) return false;
 
-                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                using var stream = SharedFile.OpenRead(path);
 
                 byte[] header = new byte[2];
                 if (stream.Read(header, 0, header.Length) < 2) return false;
@@ -137,7 +138,7 @@ namespace MetadataManager.Services
         {
             try
             {
-                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                using var stream = SharedFile.OpenRead(path);
 
                 byte[] header = new byte[16];
                 int read = stream.Read(header, 0, header.Length);
@@ -209,7 +210,7 @@ namespace MetadataManager.Services
         {
             [Formats.Pdf] = Set(".pdf"),
             [Formats.Executable] = Set(".exe", ".dll", ".com", ".scr", ".sys", ".ocx", ".cpl", ".drv", ".efi", ".mun", ".msstyles", ".ax", ".node", ".tsp"),
-            ["Jpeg"] = Set(".jpg", ".jpeg", ".jpe"),
+            ["Jpeg"] = Set(".jpg", ".jpeg", ".jpe", ".jfif"),
             ["Png"] = Set(".png"),
             ["Gif"] = Set(".gif"),
             ["Bmp"] = Set(".bmp"),

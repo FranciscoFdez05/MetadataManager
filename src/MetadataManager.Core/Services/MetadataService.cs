@@ -11,6 +11,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using MetadataExtractor;
 using MetadataExtractor.Formats.Exif;
+using MetadataExtractor.Formats.Xmp;
 using MetadataManager.Models;
 using MetadataManager.Resources;
 using Directory = System.IO.Directory;
@@ -27,6 +28,9 @@ namespace MetadataManager.Services
 
         /// <summary>Tamaño de bloque para el cálculo de la huella.</summary>
         private const int HashBufferSize = 1024 * 1024;
+
+        /// <summary>Un XMP puede incluir imágenes en base64: esos valores se muestran recortados.</summary>
+        private const int MaxXmpValueLength = 1000;
 
         /// <summary>
         /// Lee todos los metadatos disponibles de un fichero o directorio.
@@ -156,7 +160,21 @@ namespace MetadataManager.Services
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            ReadEmbeddedMetadata(path, Add, allowTagEditing && ExifWritableTags.SupportsWriting(path));
+
+            var document = DocumentMetadataReader.Read(path);
+            foreach (var entry in document ?? Array.Empty<MetadataEntry>()) Add(entry);
+
+            cancellationToken.ThrowIfCancellationRequested();
+            bool readable = ReadEmbeddedMetadata(path, Add, allowTagEditing && ExifWritableTags.SupportsWriting(path), document is not null);
+
+            // Sin metadatos legibles no se puede afirmar nada sobre la privacidad del archivo.
+            var findings = PrivacyAnalyzer.Analyze(entries);
+
+            if (readable || document is not null || findings.Count > 0)
+            {
+                int position = entries.FindIndex(entry => entry.Category != CategoryFile);
+                entries.InsertRange(position < 0 ? entries.Count : position, PrivacyAnalyzer.BuildEntries(findings));
+            }
 
             return entries;
         }
@@ -168,7 +186,7 @@ namespace MetadataManager.Services
 
             try
             {
-                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                using var stream = SharedFile.OpenRead(path);
                 using var image = Image.FromStream(stream, useEmbeddedColorManagement: false, validateImageData: false);
                 size = image.Size;
                 pixelFormat = image.PixelFormat.ToString();
@@ -183,31 +201,33 @@ namespace MetadataManager.Services
             yield return new MetadataEntry(CategorySummary, CoreStrings.PropertyPixelFormat, pixelFormat);
         }
 
-        private static void ReadEmbeddedMetadata(string path, Action<MetadataEntry> add, bool allowTagEditing)
+        /// <param name="isDocument">Las propiedades ya se leyeron por otra vía: no se avisa de que faltan.</param>
+        /// <returns>Indica si el formato admite metadatos y se pudieron leer.</returns>
+        private static bool ReadEmbeddedMetadata(string path, Action<MetadataEntry> add, bool allowTagEditing, bool isDocument)
         {
             IReadOnlyList<MetadataExtractor.Directory> directories;
 
             try
             {
-                directories = ImageMetadataReader.ReadMetadata(path);
+                directories = SharedFile.ReadMetadata(path);
             }
             catch (ImageProcessingException)
             {
                 // El formato no lleva metadatos que sepamos leer (por ejemplo un PDF), pero ExifTool
                 // sí puede escribir en él: se ofrecen igualmente los campos de edición rápida.
-                add(new MetadataEntry(CategorySummary, CoreStrings.PropertyEmbedded, CoreStrings.ValueNoEmbeddedMetadata));
+                if (!isDocument) add(new MetadataEntry(CategorySummary, CoreStrings.PropertyEmbedded, CoreStrings.ValueNoEmbeddedMetadata));
 
                 if (allowTagEditing)
                 {
                     foreach (var entry in QuickEditFields.Build(Array.Empty<MetadataExtractor.Directory>())) add(entry);
                 }
 
-                return;
+                return false;
             }
             catch (Exception ex)
             {
                 add(new MetadataEntry(CoreStrings.CategoryError, CoreStrings.PropertyEmbedded, ex.Message));
-                return;
+                return false;
             }
 
             if (allowTagEditing)
@@ -228,10 +248,37 @@ namespace MetadataManager.Services
                         : new MetadataEntry(directory.Name, tag.Name, tag.Description));
                 }
 
+                if (directory is XmpDirectory xmp)
+                {
+                    foreach (var entry in ReadXmpProperties(xmp, allowTagEditing)) add(entry);
+                }
+
                 foreach (string error in directory.Errors)
                 {
                     add(new MetadataEntry(directory.Name, CoreStrings.PropertyReadError, error));
                 }
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Propiedades del bloque XMP. MetadataExtractor solo expone como etiqueta cuántas hay;
+        /// los valores se piden aparte.
+        /// </summary>
+        private static IEnumerable<MetadataEntry> ReadXmpProperties(XmpDirectory directory, bool allowTagEditing)
+        {
+            foreach (var (name, value) in directory.GetXmpProperties())
+            {
+                if (string.IsNullOrWhiteSpace(value)) continue;
+
+                bool complete = value.Length <= MaxXmpValueLength;
+                string shown = complete ? value : value[..MaxXmpValueLength] + "…";
+
+                // Un valor recortado no se ofrece para editar: al guardarlo se perdería el resto.
+                yield return allowTagEditing && complete && ExifWritableTags.TryGetTag(directory.Name, name, out string tag)
+                    ? new MetadataEntry(directory.Name, name, shown, MetadataEditKind.ExifTag, tag)
+                    : new MetadataEntry(directory.Name, name, shown);
             }
         }
 
@@ -319,7 +366,7 @@ namespace MetadataManager.Services
         public static string ComputeSha256(string path, CancellationToken cancellationToken = default)
         {
             // Sin búfer propio del FileStream (bufferSize 0): se lee directamente en bloques grandes.
-            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 0, FileOptions.SequentialScan);
+            using var stream = SharedFile.OpenRead(path, 0, FileOptions.SequentialScan);
             using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
 
             byte[] buffer = ArrayPool<byte>.Shared.Rent(HashBufferSize);

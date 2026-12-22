@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
@@ -23,7 +24,8 @@ namespace MetadataManager.Services
         private const string CustomEntry = "docProps/custom.xml";
 
         /// <summary>Vacía autor, fechas y propiedades personalizadas del documento.</summary>
-        public static void Clean(string path, DateTime standardDate)
+        /// <param name="kinds">Tipos de datos que se quitan; null los quita todos.</param>
+        public static void Clean(string path, DateTime standardDate, IReadOnlySet<PrivacyKind>? kinds = null)
         {
             SafeFileWriter.ReplaceContents(path, temporary =>
             {
@@ -32,18 +34,21 @@ namespace MetadataManager.Services
                 using var destination = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None);
                 using var destinationZip = new ZipArchive(destination, ZipArchiveMode.Create);
 
+                // El formato ZIP solo admite fechas entre 1980 y 2107.
+                var entryDate = new DateTime(Math.Clamp(standardDate.Year, 1980, 2107), standardDate.Month, 1);
+
                 foreach (var entry in sourceZip.Entries)
                 {
                     XDocument? replacement = entry.FullName switch
                     {
-                        CoreEntry => CleanCoreProperties(entry, standardDate),
-                        AppEntry => CleanApplicationProperties(entry),
-                        CustomEntry => CleanCustomProperties(entry),
+                        CoreEntry => CleanCoreProperties(entry, standardDate, kinds),
+                        AppEntry => CleanApplicationProperties(entry, kinds),
+                        CustomEntry when Includes(kinds, PrivacyKind.Comment) => CleanCustomProperties(entry),
                         _ => null
                     };
 
                     var copy = destinationZip.CreateEntry(entry.FullName, CompressionLevel.Optimal);
-                    copy.LastWriteTime = standardDate;
+                    copy.LastWriteTime = Includes(kinds, PrivacyKind.Date) ? entryDate : entry.LastWriteTime;
 
                     using var output = copy.Open();
 
@@ -60,38 +65,60 @@ namespace MetadataManager.Services
             });
         }
 
-        private static XDocument? CleanCoreProperties(ZipArchiveEntry entry, DateTime standardDate)
+        private static XDocument? CleanCoreProperties(ZipArchiveEntry entry, DateTime standardDate, IReadOnlySet<PrivacyKind>? kinds)
         {
             var document = Load(entry);
             if (document?.Root is null) return null;
 
             string stamp = standardDate.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
 
-            Blank(document, Dc + "creator");
-            Blank(document, Dc + "title");
-            Blank(document, Dc + "subject");
-            Blank(document, Dc + "description");
-            Blank(document, Cp + "lastModifiedBy");
-            Blank(document, Cp + "keywords");
-            Blank(document, Cp + "category");
-            Blank(document, Cp + "contentStatus");
-            Blank(document, Cp + "revision", "1");
-            Remove(document, Cp + "lastPrinted");
+            if (Includes(kinds, PrivacyKind.Person))
+            {
+                Blank(document, Dc + "creator");
+                Blank(document, Cp + "lastModifiedBy");
+            }
 
-            SetOrAddTimestamp(document, DcTerms + "created", stamp);
-            SetOrAddTimestamp(document, DcTerms + "modified", stamp);
+            if (Includes(kinds, PrivacyKind.Comment))
+            {
+                Blank(document, Dc + "title");
+                Blank(document, Dc + "subject");
+                Blank(document, Dc + "description");
+                Blank(document, Cp + "keywords");
+                Blank(document, Cp + "category");
+                Blank(document, Cp + "contentStatus");
+            }
+
+            if (Includes(kinds, PrivacyKind.Date))
+            {
+                Blank(document, Cp + "revision", "1");
+                Remove(document, Cp + "lastPrinted");
+                SetOrAddTimestamp(document, DcTerms + "created", stamp);
+                SetOrAddTimestamp(document, DcTerms + "modified", stamp);
+            }
 
             return document;
         }
 
-        private static XDocument? CleanApplicationProperties(ZipArchiveEntry entry)
+        private static XDocument? CleanApplicationProperties(ZipArchiveEntry entry, IReadOnlySet<PrivacyKind>? kinds)
         {
             var document = Load(entry);
             if (document?.Root is null) return null;
 
-            Blank(document, ExtendedProperties + "Company");
-            Blank(document, ExtendedProperties + "Manager");
-            Blank(document, ExtendedProperties + "TotalTime", "0");
+            if (Includes(kinds, PrivacyKind.Person))
+            {
+                Blank(document, ExtendedProperties + "Company");
+                Blank(document, ExtendedProperties + "Manager");
+            }
+
+            if (Includes(kinds, PrivacyKind.Comment))
+            {
+                Blank(document, ExtendedProperties + "Template");
+                Blank(document, ExtendedProperties + "HyperlinkBase");
+            }
+
+            // La limpieza completa conserva el programa: Office lo usa para la compatibilidad.
+            if (kinds?.Contains(PrivacyKind.Software) == true) Blank(document, ExtendedProperties + "Application");
+            if (Includes(kinds, PrivacyKind.Date)) Blank(document, ExtendedProperties + "TotalTime", "0");
 
             return document;
         }
@@ -106,6 +133,8 @@ namespace MetadataManager.Services
             document.Root.RemoveNodes();
             return document;
         }
+
+        private static bool Includes(IReadOnlySet<PrivacyKind>? kinds, PrivacyKind kind) => kinds is null || kinds.Contains(kind);
 
         private static XDocument? Load(ZipArchiveEntry entry)
         {

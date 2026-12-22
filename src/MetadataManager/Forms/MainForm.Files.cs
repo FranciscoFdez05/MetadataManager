@@ -118,7 +118,7 @@ namespace MetadataManager
             // Los duplicados con la lista se filtran aquí, en el hilo de la interfaz: entre tanto
             // ha podido completarse otra carga.
             var existing = new HashSet<string>(
-                listViewFiles.Items.Cast<ListViewItem>().Select(item => (item.Tag as FileEntry)?.Path ?? string.Empty),
+                _allItems.Select(item => (item.Tag as FileEntry)?.Path ?? string.Empty),
                 StringComparer.OrdinalIgnoreCase);
 
             var items = scan.Entries
@@ -128,27 +128,31 @@ namespace MetadataManager
 
             if (items.Length > 0)
             {
+                _allItems.AddRange(items);
+                var visible = items.Where(PassesRiskFilter).ToArray();
                 listViewFiles.BeginUpdate();
 
                 try
                 {
-                    listViewFiles.Items.AddRange(items);
+                    listViewFiles.Items.AddRange(visible);
                 }
                 finally
                 {
                     listViewFiles.EndUpdate();
                 }
 
-                if (listViewFiles.SelectedItems.Count == 0)
+                if (listViewFiles.SelectedItems.Count == 0 && visible.Length > 0)
                 {
-                    items[0].Selected = true;
+                    visible[0].Selected = true;
                     listViewFiles.Focus();
                 }
+
+                StartRiskScan();
             }
 
             UpdateCommandStates();
 
-            string message = string.Format(CultureInfo.CurrentCulture, Strings.StatusAdded, items.Length, listViewFiles.Items.Count);
+            string message = string.Format(CultureInfo.CurrentCulture, Strings.StatusAdded, items.Length, _allItems.Count);
             if (scan.Skipped > 0) message += string.Format(CultureInfo.CurrentCulture, Strings.StatusSkipped, scan.Skipped);
             SetStatus(message);
         }
@@ -158,12 +162,14 @@ namespace MetadataManager
             var item = new ListViewItem(entry.DisplayName) { Tag = entry };
             item.SubItems.Add(FileTypes.Describe(entry.Path));
             item.SubItems.Add(FileTypes.FormatCompactSize(entry.Length));
+            item.SubItems.Add(string.Empty);
+            UpdateRiskCell(item);
             item.ToolTipText = entry.Path;
             return item;
         }
 
         /// <summary>Vuelve a leer el elemento del disco tras modificarlo (renombrado, limpieza...).</summary>
-        private static void RefreshListItem(ListViewItem item)
+        private void RefreshListItem(ListViewItem item)
         {
             if (item.Tag is not FileEntry entry) return;
 
@@ -172,10 +178,12 @@ namespace MetadataManager
             item.SubItems[1].Text = FileTypes.Describe(entry.Path);
             item.SubItems[2].Text = FileTypes.FormatCompactSize(entry.Length);
             item.ToolTipText = entry.Path;
+            UpdateRiskCell(item);
+            StartRiskScan();
         }
 
         /// <summary>
-        /// Reparte todo el ancho visible de la lista entre las tres columnas. El total nunca
+        /// Reparte todo el ancho visible de la lista entre las columnas. El total nunca
         /// supera el ancho del control: sin barra horizontal, ninguna columna puede quedar fuera.
         /// </summary>
         private void FitFileColumns()
@@ -202,7 +210,7 @@ namespace MetadataManager
             e.Cancel = true;
         }
 
-        /// <param name="widths">Anchos calculados por <see cref="FileColumnLayout"/>: nombre, tipo y tamaño.</param>
+        /// <param name="widths">Anchos calculados por <see cref="FileColumnLayout"/>: nombre, tipo, tamaño y riesgo.</param>
         private void ApplyFileColumnWidths(int[] widths)
         {
             if (_fittingFileColumns) return;
@@ -215,6 +223,7 @@ namespace MetadataManager
                 columnName.Width = widths[0];
                 columnType.Width = widths[1];
                 columnSize.Width = widths[2];
+                columnRisk.Width = widths[3];
             }
             finally
             {
@@ -254,6 +263,26 @@ namespace MetadataManager
 
         private void OnFilesKeyDown(object? sender, KeyEventArgs e)
         {
+            if (e.Control && e.KeyCode == Keys.A)
+            {
+                listViewFiles.BeginUpdate();
+                foreach (ListViewItem item in listViewFiles.Items) item.Selected = true;
+                listViewFiles.EndUpdate();
+
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                return;
+            }
+
+            // No es un atajo del menú porque se lo quitaría a los cuadros de texto.
+            if (e.Control && e.KeyCode == Keys.Z)
+            {
+                OnUndoRequested(sender, EventArgs.Empty);
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                return;
+            }
+
             if (e.KeyCode != Keys.Delete) return;
 
             OnRemoveRequested(sender, EventArgs.Empty);
@@ -270,20 +299,28 @@ namespace MetadataManager
                 return;
             }
 
+            RemoveItems(selected);
+            SetStatus(string.Format(CultureInfo.CurrentCulture, Strings.StatusRemoved, selected.Count));
+        }
+
+        private void RemoveItems(IReadOnlyCollection<ListViewItem> items)
+        {
+            var removed = items.ToHashSet();
+            _allItems.RemoveAll(removed.Contains);
+
             listViewFiles.BeginUpdate();
-            foreach (var item in selected) listViewFiles.Items.Remove(item);
+            foreach (var item in items) listViewFiles.Items.Remove(item);
             listViewFiles.EndUpdate();
 
             if (listViewFiles.SelectedItems.Count == 0) ClearMetadata();
-
             UpdateCommandStates();
-            SetStatus(string.Format(CultureInfo.CurrentCulture, Strings.StatusRemoved, selected.Count));
         }
 
         private void OnClearListRequested(object? sender, EventArgs e)
         {
-            if (listViewFiles.Items.Count == 0) return;
+            if (_allItems.Count == 0) return;
 
+            _allItems.Clear();
             listViewFiles.Items.Clear();
             ClearMetadata();
             UpdateCommandStates();
@@ -362,6 +399,13 @@ namespace MetadataManager
                     long leftSize = (left.Tag as FileEntry)?.Length ?? -1;
                     long rightSize = (right.Tag as FileEntry)?.Length ?? -1;
                     return leftSize.CompareTo(rightSize) * _direction;
+                }
+
+                if (_column == RiskColumn)
+                {
+                    int leftRisk = (int?)(left.Tag as FileEntry)?.Risk ?? -1;
+                    int rightRisk = (int?)(right.Tag as FileEntry)?.Risk ?? -1;
+                    return leftRisk.CompareTo(rightRisk) * _direction;
                 }
 
                 string leftText = left.SubItems.Count > _column ? left.SubItems[_column].Text : string.Empty;

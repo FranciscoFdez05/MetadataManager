@@ -500,4 +500,190 @@ Para generar su vista previa, Windows tiene que abrir el archivo con el controla
   <data name="StatusExportCancelled" xml:space="preserve">
     <value>Exportación cancelada.</value>
   </data>
+  <data name="MenuReload" xml:space="preserve">
+    <value>&amp;Volver a leer</value>
+  </data>
+  <data name="PreviewEnlarge" xml:space="preserve">
+    <value>Ampliar</value>
+  </data>
+  <data name="PreviewRotateLeft" xml:space="preserve">
+    <value>Girar a la izquierda</value>
+  </data>
+  <data name="PreviewRotateRight" xml:space="preserve">
+    <value>Girar a la derecha</value>
+  </data>
+  <data name="PreviewCopy" xml:space="preserve">
+    <value>Copiar imagen</value>
+  </data>
+  <data name="StatusImageCopied" xml:space="preserve">
+    <value>Imagen copiada al portapapeles.</value>
+  </data>
+  <data name="TitlePreview" xml:space="preserve">
+    <value>Vista previa: {0}</value>
+  </data>
+  <data name="MenuRename" xml:space="preserve">
+    <value>Re&amp;nombrar por lotes...</value>
+  </data>
+  <data name="TitleRename" xml:space="preserve">
+    <value>Renombrar por lotes</value>
+  </data>
+  <data name="RenamePattern" xml:space="preserve">
+    <value>Patrón:</value>
+  </data>
+  <data name="RenameHint" xml:space="preserve">
+    <value>{fecha}  {hora}  {camara}  {nombre}  {n}. La fecha es la de captura o, si no la hay, la de modificación.</value>
+  </data>
+  <data name="RenameBefore" xml:space="preserve">
+    <value>Nombre actual</value>
+  </data>
+  <data name="RenameAfter" xml:space="preserve">
+    <value>Nombre nuevo</value>
+  </data>
+  <data name="ButtonRename" xml:space="preserve">
+    <value>Renombrar</value>
+  </data>
+  <data name="StatusRenaming" xml:space="preserve">
+    <value>Preparando el renombrado de {0} archivos…</value>
+  </data>
+  <data name="StatusRenamed" xml:space="preserve">
+    <value>Archivos renombrados: {0}. Con error: {1}.</value>
+  </data>
+  <data name="ErrorRename" xml:space="preserve">
+    <value>No se pudo renombrar</value>
+  </data>
+  <data name="MenuSelectiveClean" xml:space="preserve">
+    <value>Limpieza &amp;selectiva...</value>
+  </data>
+  <data name="MenuBatchEdit" xml:space="preserve">
+    <value>&amp;Edición por lotes...</value>
+  </data>
+  <data name="MenuShiftDates" xml:space="preserve">
+    <value>Corregir fecha de cap&amp;tura...</value>
+  </data>
+  <data name="MenuUndo" xml:space="preserve">
+    <value>&amp;Deshacer</value>
+  </data>
+  <data name="ColumnRisk" xml:space="preserve">
+    <value>Riesgo</value>
+  </data>
+  <data name="ColumnResult" xml:space="preserve">
+    <value>Resultado</value>
+  </data>
+  <data name="ColumnBefore" xml:space="preserve">
+    <value>Antes</value>
+  </data>
+  <data name="ColumnAfter" xml:space="preserve">
+    <value>Después</value>
+  </data>
+  <data name="RiskHigh" xml:space="preserve">
+    <value>Alto</value>
+  </data>
+  <data name="RiskMedium" xml:space="preserve">
+    <value>Medio</value>
+  </data>
+  <data name="RiskLow" xml:space="preserve">
+    <value>Bajo</value>
+  </data>
+  <data name="RiskNone" xml:space="preserve">
+    <value>Ninguno</value>
+  </data>
+  <data name="RiskFilterAll" xml:space="preserve">
+    <value>Todos los archivos</value>
+  </data>
+  <data name="RiskFilterHigh" xml:space="preserve">
+    <value>Riesgo alto</value>
+  </data>
+  <data name="RiskFilterMedium" xml:space="preserve">
+    <value>Riesgo medio o alto</value>
+  </data>
+  <data name="RiskFilterLow" xml:space="preserve">
+    <value>Con algún riesgo</value>
+  </data>
+  <data name="TipRiskFilter" xml:space="preserve">
+    <value>Muestra solo los archivos con ese riesgo para la privacidad</value>
+  </data>
+  <data name="StatusRiskFilter" xml:space="preserve">
+    <value>Se muestran {0} de {1} archivos.</value>
+  </data>
+  <data name="TitleSelective" xml:space="preserve">
+    <value>Limpieza selectiva</value>
+  </data>
+  <data name="SelectiveHint" xml:space="preserve">
+    <value>Marca lo que quieres quitar. El resto de los metadatos se conserva. Funciona con JPEG, PDF y Office; los demás formatos necesitan ExifTool.</value>
+  </data>
+  <data name="MsgSelective" xml:space="preserve">
+    <value>Solo se quitará: {0}.</value>
+  </data>
+  <data name="ButtonClean" xml:space="preserve">
+    <value>Limpiar</value>
+  </data>
+  <data name="ButtonApply" xml:space="preserve">
+    <value>Aplicar</value>
+  </data>
+  <data name="ButtonClose" xml:space="preserve">
+    <value>Cerrar</value>
+  </data>
+  <data name="TitleBatchEdit" xml:space="preserve">
+    <value>Editar {0} archivos</value>
+  </data>
+  <data name="BatchEditHint" xml:space="preserve">
+    <value>Solo cambian los campos marcados. Un campo marcado y vacío se borra de los archivos.</value>
+  </data>
+  <data name="TitleShiftDates" xml:space="preserve">
+    <value>Corregir la fecha de {0} archivos</value>
+  </data>
+  <data name="ShiftHint" xml:space="preserve">
+    <value>Útil cuando la cámara tenía mal la hora. Cambia la fecha de captura guardada en la foto.</value>
+  </data>
+  <data name="ShiftForward" xml:space="preserve">
+    <value>Adelantar</value>
+  </data>
+  <data name="ShiftBackward" xml:space="preserve">
+    <value>Atrasar</value>
+  </data>
+  <data name="UnitDays" xml:space="preserve">
+    <value>días</value>
+  </data>
+  <data name="UnitHours" xml:space="preserve">
+    <value>horas</value>
+  </data>
+  <data name="UnitMinutes" xml:space="preserve">
+    <value>minutos</value>
+  </data>
+  <data name="MsgNeedsExifTool" xml:space="preserve">
+    <value>Esta función necesita ExifTool. Conéctalo con el botón ExifTool de la barra o actívalo en las opciones.</value>
+  </data>
+  <data name="StatusBatchEditing" xml:space="preserve">
+    <value>Editando {0} archivos…</value>
+  </data>
+  <data name="StatusBatchDone" xml:space="preserve">
+    <value>Archivos editados: {0}. Sin cambios o con error: {1}.</value>
+  </data>
+  <data name="UndoBatchEdit" xml:space="preserve">
+    <value>Edición por lotes</value>
+  </data>
+  <data name="UndoShiftDates" xml:space="preserve">
+    <value>Corrección de fechas</value>
+  </data>
+  <data name="TitleUndo" xml:space="preserve">
+    <value>Deshacer</value>
+  </data>
+  <data name="MsgUndoConfirm" xml:space="preserve">
+    <value>¿Deshacer «{0}» en {1} archivos?</value>
+  </data>
+  <data name="StatusUndone" xml:space="preserve">
+    <value>Archivos restaurados: {0}. Con error: {1}.</value>
+  </data>
+  <data name="MsgUndoDiscard" xml:space="preserve">
+    <value>¿Conservar los archivos pendientes para volver a intentarlo?</value>
+  </data>
+  <data name="NoChanges" xml:space="preserve">
+    <value>Sin cambios en los metadatos</value>
+  </data>
+  <data name="ExplorerVerb" xml:space="preserve">
+    <value>Limpiar metadatos</value>
+  </data>
+  <data name="OptionsExplorerMenu" xml:space="preserve">
+    <value>Añadir «Limpiar metadatos» al menú del Explorador</value>
+  </data>
 </root>

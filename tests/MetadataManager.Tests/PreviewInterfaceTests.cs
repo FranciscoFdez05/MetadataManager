@@ -1,0 +1,250 @@
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.Runtime.ExceptionServices;
+using System.Windows.Forms;
+using MetadataManager.Services;
+using Xunit;
+
+namespace MetadataManager.Tests;
+
+/// <summary>Ventanas reales, fuera de la pantalla, con su propio bucle de mensajes.</summary>
+public class PreviewInterfaceTests
+{
+    [Fact]
+    public void The_preview_can_be_rotated_from_its_menu()
+    {
+        using var workspace = new TempWorkspace();
+        string path = CreateLandscape(workspace, "a.png");
+
+        RunInterface(() =>
+        {
+            using var form = OpenMainForm(path);
+            var picture = Find<PictureBox>(form, "pictureThumbnail");
+            WaitUntil(() => picture.Image is not null);
+            Assert.Equal(new Size(480, 240), picture.Image!.Size);
+
+            // Ampliar, separador, izquierda, derecha.
+            picture.ContextMenuStrip!.Items[3].PerformClick();
+            Assert.Equal(new Size(240, 480), picture.Image.Size);
+
+            picture.ContextMenuStrip.Items[2].PerformClick();
+            Assert.Equal(new Size(480, 240), picture.Image.Size);
+        });
+    }
+
+    [Fact]
+    public void Selecting_many_files_ends_with_one_loaded()
+    {
+        using var workspace = new TempWorkspace();
+        string[] paths = Enumerable.Range(0, 30).Select(index => CreateLandscape(workspace, $"{index:00}.png")).ToArray();
+
+        RunInterface(() =>
+        {
+            using var form = OpenMainForm(paths);
+            var list = Find<ListView>(form, "listViewFiles");
+            var grid = Find<DataGridView>(form, "dataGridViewMetadata");
+            WaitUntil(() => list.Items.Count == paths.Length && grid.Rows.Count > 0);
+
+            Press(list, Keys.Control | Keys.A);
+            WaitUntil(() => grid.Rows.Cast<DataGridViewRow>().Any(row => Equals(row.Cells[1].Value, "00.png")));
+
+            Assert.Equal(paths.Length, list.SelectedItems.Count);
+        });
+    }
+
+    [Fact]
+    public void F5_reads_the_file_again()
+    {
+        using var workspace = new TempWorkspace();
+        string path = workspace.CreateText("nota.txt", "a");
+
+        RunInterface(() =>
+        {
+            using var form = OpenMainForm(path);
+            var list = Find<ListView>(form, "listViewFiles");
+            WaitUntil(() => list.Items.Count == 1 && list.SelectedItems.Count == 1);
+            Assert.StartsWith("1 ", list.Items[0].SubItems[2].Text);
+
+            File.WriteAllText(path, "contenido");
+            var menu = form.MainMenuStrip!.Items.Cast<ToolStripMenuItem>().SelectMany(item => item.DropDownItems.OfType<ToolStripMenuItem>());
+            var reload = menu.Single(item => item.ShortcutKeys == Keys.F5);
+            WaitUntil(() => reload.Enabled);
+            reload.PerformClick();
+
+            Assert.StartsWith("9 ", list.Items[0].SubItems[2].Text);
+        });
+    }
+
+    [Fact]
+    public void The_rename_dialog_shows_the_plan_it_will_apply()
+    {
+        using var workspace = new TempWorkspace();
+        string path = workspace.CreateText("nota.txt", "a");
+
+        RunInterface(() =>
+        {
+            using var dialog = new RenameForm(BatchRenamer.Read(new[] { path }), "{nombre}-{n}");
+            ShowOffScreen(dialog);
+            var list = Find<ListView>(dialog, "listViewPlan");
+            Assert.Equal("nota-001.txt", list.Items[0].SubItems[1].Text);
+
+            // Sin cambios no hay nada que aceptar.
+            Find<TextBox>(dialog, "textBoxPattern").Text = "{nombre}";
+            Assert.False(Find<Button>(dialog, "buttonRename").Enabled);
+            WaitUntil(() => list.Items[0].SubItems[1].Text == "nota.txt");
+            Assert.False(Find<Button>(dialog, "buttonRename").Enabled);
+        });
+    }
+
+    [Fact]
+    public void The_risk_column_is_filled_and_filters_the_list()
+    {
+        using var workspace = new TempWorkspace();
+        string risky = workspace.CreateJpegWithExif("autor.jpg", (0x013B, "Ana"));
+        string harmless = CreateLandscape(workspace, "limpia.png");
+
+        RunInterface(() =>
+        {
+            using var form = OpenMainForm(risky, harmless);
+            var list = Find<ListView>(form, "listViewFiles");
+            WaitUntil(() => list.Items.Count == 2 && list.Items.Cast<ListViewItem>().All(item => item.SubItems[3].Text is not ("…" or "")));
+            Assert.Equal(new[] { "Medio", "Ninguno" }, list.Items.Cast<ListViewItem>().Select(item => item.SubItems[3].Text));
+
+            var filter = form.Controls.OfType<ToolStrip>().SelectMany(strip => strip.Items.OfType<ToolStripComboBox>()).Single();
+            filter.SelectedIndex = 2;
+            Assert.Equal("autor.jpg", Assert.Single(list.Items.Cast<ListViewItem>()).Text);
+
+            filter.SelectedIndex = 0;
+            Assert.Equal(2, list.Items.Count);
+        });
+    }
+
+    [Fact]
+    public void Dialogs_only_accept_meaningful_values()
+    {
+        RunInterface(() =>
+        {
+            using var selective = new SelectiveCleanForm();
+            ShowOffScreen(selective);
+            Assert.Equal(new[] { PrivacyKind.Location, PrivacyKind.SerialNumber }, selective.Kinds.Order());
+            Find<CheckBox>(selective, "checkLocation").Checked = false;
+            Find<CheckBox>(selective, "checkSerialNumber").Checked = false;
+            Assert.False(Find<Button>(selective, "buttonClean").Enabled);
+
+            using var edit = new BatchEditForm(2);
+            ShowOffScreen(edit);
+            Assert.False(Find<Button>(edit, "buttonApply").Enabled);
+            Find<TextBox>(edit, "textXMP:Creator").Text = "Ana";
+            Assert.Equal(KeyValuePair.Create("XMP:Creator", "Ana"), Assert.Single(edit.Values));
+            Assert.True(Find<Button>(edit, "buttonApply").Enabled);
+
+            using var shift = new ShiftDatesForm(2, new DateTime(2024, 1, 1, 1, 0, 0));
+            ShowOffScreen(shift);
+            Assert.False(Find<Button>(shift, "buttonApply").Enabled);
+            Find<NumericUpDown>(shift, "numberHours").Value = 2;
+            Find<RadioButton>(shift, "radioBackward").Checked = true;
+            Assert.Equal(TimeSpan.FromHours(-2), shift.Shift);
+            Assert.EndsWith("2023-12-31 23:00:00", Find<Label>(shift, "labelExample").Text);
+        });
+    }
+
+    [Fact]
+    public void The_result_window_shows_what_was_removed()
+    {
+        var result = new CleanResult(@"C:\a.jpg", @"C:\a.jpg", null, CleanScope.Complete, "ok")
+        {
+            Changes = new[] { new MetadataChange("Exif IFD0 - Artist", "Ana", null) }
+        };
+
+        RunInterface(() =>
+        {
+            using var window = new CleanResultForm(new[] { result });
+            ShowOffScreen(window);
+            var row = Assert.Single(Find<ListView>(window, "listViewChanges").Items.Cast<ListViewItem>());
+            Assert.Equal(new[] { "Exif IFD0 - Artist", "Ana", "—" }, row.SubItems.Cast<ListViewItem.ListViewSubItem>().Select(cell => cell.Text));
+        });
+    }
+
+    [Fact]
+    public void The_enlarged_window_loads_a_larger_image_with_the_same_rotation()
+    {
+        using var workspace = new TempWorkspace();
+        string path = CreateLandscape(workspace, "a.png");
+
+        RunInterface(() =>
+        {
+            using var window = new PreviewForm(path, new Bitmap(24, 48), RotateFlipType.Rotate90FlipNone, allowExecutable: false);
+            ShowOffScreen(window);
+            var picture = window.Controls.OfType<PictureBox>().Single();
+
+            WaitUntil(() => picture.Image!.Width > 24);
+            Assert.Equal(new Size(500, 1000), picture.Image!.Size);
+        });
+    }
+
+    private static string CreateLandscape(TempWorkspace workspace, string name)
+    {
+        string path = workspace.Combine(name);
+        using var bitmap = new Bitmap(1000, 500);
+        bitmap.Save(path, ImageFormat.Png);
+        return path;
+    }
+
+    private static MainForm OpenMainForm(params string[] paths)
+    {
+        var form = new MainForm(new AppSettings { UseExifTool = false }, paths);
+        ShowOffScreen(form);
+        return form;
+    }
+
+    private static void ShowOffScreen(Form form)
+    {
+        form.StartPosition = FormStartPosition.Manual;
+        form.Location = new Point(-20000, -20000);
+        form.ShowInTaskbar = false;
+        form.Show();
+    }
+
+    private static T Find<T>(Form form, string name) where T : Control =>
+        Assert.IsType<T>(Assert.Single(form.Controls.Find(name, searchAllChildren: true)));
+
+    /// <summary>Entrega la tecla al control como lo haría Windows, sin depender del foco.</summary>
+    private static void Press(Control control, Keys keys) =>
+        typeof(Control).GetMethod("OnKeyDown", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .Invoke(control, new object[] { new KeyEventArgs(keys) });
+
+    private static void WaitUntil(Func<bool> condition)
+    {
+        var limit = DateTime.UtcNow.AddSeconds(20);
+
+        while (!condition())
+        {
+            Assert.True(DateTime.UtcNow < limit, "La interfaz no llegó al estado esperado.");
+            Application.DoEvents();
+            Thread.Sleep(5);
+        }
+    }
+
+    /// <summary>Windows Forms exige un hilo STA; los de xUnit son MTA.</summary>
+    private static void RunInterface(Action action)
+    {
+        ExceptionDispatchInfo? failure = null;
+
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception ex)
+            {
+                failure = ExceptionDispatchInfo.Capture(ex);
+            }
+        });
+
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        failure?.Throw();
+    }
+}
