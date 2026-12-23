@@ -82,7 +82,9 @@ function Test-Launch([string]$Path, [string]$Title, [switch]$Cerrar) {
 }
 
 function Invoke-Setup([string]$Path, [string[]]$Options) {
-    $run = Start-Process $Path -ArgumentList (@('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') + $Options) -PassThru
+    # Sin /NOCLOSEAPPLICATIONS, el instalador cierra a quien tenga abierto el programa. En las máquinas de GitHub
+    # puede ser provjobd.exe, el proceso que controla el trabajo, y este se queda bloqueado y sin registro.
+    $run = Start-Process $Path -ArgumentList (@('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/NOCLOSEAPPLICATIONS') + $Options) -PassThru
     if (-not $run.WaitForExit(120000)) { $run.Kill(); throw "FALLO: $(Split-Path $Path -Leaf) no termina" }
     Assert ($run.ExitCode -eq 0) "$(Split-Path $Path -Leaf) termina sin errores"
 }

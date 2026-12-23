@@ -18,6 +18,3 @@ publish/
 # Resultados de pruebas
 TestResults/
 *.trx
-
-# Diagnóstico de la comprobación de paquetes
-diagnostico/
