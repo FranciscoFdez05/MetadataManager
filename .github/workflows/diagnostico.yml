@@ -15,12 +15,12 @@ permissions:
 jobs:
   parte:
     runs-on: windows-latest
-    timeout-minutes: 4
+    timeout-minutes: 6
     strategy:
       fail-fast: false
       matrix:
-        variante: [ reposo, portable, instalador, sin-actualizaciones ]
-        n: [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 ]
+        variante: [ metadatos, con-archivo, terminar, anterior, completo ]
+        n: [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 ]
 
     steps:
       - uses: actions/checkout@v7
@@ -39,51 +39,40 @@ jobs:
           run-id: ${{ inputs.origen }}
           github-token: ${{ github.token }}
 
-      - name: Solo esperar
-        if: matrix.variante == 'reposo'
+      - name: Repetir una parte
         shell: powershell
-        run: Start-Sleep 40
-
-      - name: Solo abrir y cerrar el portable
-        if: matrix.variante == 'portable'
-        shell: powershell
+        env:
+          VARIANTE: ${{ matrix.variante }}
         run: |
-          $exe = (Get-ChildItem paquetes/*x64-portable.exe).FullName
-          foreach ($i in 1..4) {
-            $p = Start-Process $exe -PassThru
+          $portable = (Get-ChildItem paquetes/*x64-portable.exe).FullName
+          $setup = (Get-ChildItem paquetes/*x64-setup.exe).FullName
+          $sample = "$env:TEMP\nota.txt"
+          Set-Content $sample prueba
+          function Open-App($exe, $file, [switch]$Kill) {
+            $options = @{ FilePath = $exe; PassThru = $true }
+            if ($file) { $options.ArgumentList = "`"$file`"" }
+            $p = Start-Process @options
             do { Start-Sleep -Milliseconds 250; $p.Refresh() } while (-not $p.HasExited -and -not $p.MainWindowTitle)
-            "$(Get-Date -Format HH:mm:ss) abierto: $($p.MainWindowTitle)"
-            $null = $p.CloseMainWindow()
+            if ($Kill) { $p.Kill() } else { $null = $p.CloseMainWindow() }
             if (-not $p.WaitForExit(20000)) { throw 'No se cierra' }
           }
-
-      - name: Solo instalar, actualizar y desinstalar
-        if: matrix.variante == 'instalador'
-        shell: powershell
-        run: |
-          $options = '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
-          foreach ($i in 1..3) {
-            foreach ($setup in (Get-ChildItem anterior/*x64*.exe).FullName, (Get-ChildItem paquetes/*x64-setup.exe).FullName, "$env:LOCALAPPDATA\Programs\MetadataManager\unins000.exe") {
-              $p = Start-Process $setup -ArgumentList $options -PassThru
-              $null = $p.Handle
-              if (-not $p.WaitForExit(60000)) { throw "No termina: $setup" }
-              "$(Get-Date -Format HH:mm:ss) $($p.ExitCode) $(Split-Path $setup -Leaf)"
-            }
-            Start-Sleep 2
+          if ($env:VARIANTE -eq 'anterior') {
+            $q = Start-Process (Get-ChildItem anterior/*x64*.exe).FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -PassThru
+            if (-not $q.WaitForExit(60000)) { throw 'No instala' }
           }
-
-      - name: Detener Windows Update y las actualizaciones de Defender
-        if: matrix.variante == 'sin-actualizaciones'
-        shell: pwsh
-        run: |
-          New-Item 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU' -Force | Out-Null
-          Set-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU' NoAutoUpdate 1
-          Set-MpPreference -SignatureUpdateCatchupInterval 0
-          Stop-Service UsoSvc, wuauserv -Force
-          Set-Service UsoSvc -StartupType Disabled
-          Set-Service wuauserv -StartupType Disabled
-
-      - name: Comprobación completa
-        if: matrix.variante == 'sin-actualizaciones'
-        shell: powershell
-        run: ./instalador/comprobar-ci.ps1 -Arquitectura x64
+          foreach ($i in 1..8) {
+            switch ($env:VARIANTE) {
+              'metadatos' {
+                foreach ($file in $portable, $setup) {
+                  $null = [Diagnostics.FileVersionInfo]::GetVersionInfo($file)
+                  $null = (Get-FileHash $file).Hash
+                  $null = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($file)).IndexOf('zzzz', [StringComparison]::Ordinal)
+                }
+              }
+              'con-archivo' { Open-App $portable $sample }
+              'terminar' { Open-App $portable $sample -Kill }
+              'anterior' { Open-App "$env:LOCALAPPDATA\Programs\MetadataManager\MetadataManager.exe" }
+              'completo' { if ($i -le 4) { ./instalador/comprobar.ps1 -Carpeta paquetes -Arquitectura x64 -SetupAnterior anterior/anterior-x64.exe -Ajustes | Select-Object -Last 1 } }
+            }
+            "$(Get-Date -Format HH:mm:ss) vuelta $i"
+          }
