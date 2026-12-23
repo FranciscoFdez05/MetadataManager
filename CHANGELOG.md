@@ -3,6 +3,32 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); el proyecto sigue
 [versionado semántico](https://semver.org/lang/es/).
 
+## [v2.2.0] - 2026-12-23
+
+### Cambiado
+- La descarga deja de ser un único `MetadataManager.exe` para equipos de 64 bits. Ahora hay un instalador y
+  un portable para cada tipo de equipo, con la versión y la arquitectura en el nombre del archivo.
+- El título de la ventana y «Acerca de» muestran la versión con «v» delante: `MetadataManager v2.2.0`.
+- Las propiedades de los ejecutables indican el editor, el copyright y una descripción del programa. Antes la
+  descripción era solo el nombre, y la versión del producto llevaba detrás el identificador del commit.
+
+### Añadido
+- **Instalador**: `MetadataManager-v2.2.0-win-x64-setup.exe`, `MetadataManager-v2.2.0-win-x86-setup.exe` y
+  `MetadataManager-v2.2.0-win-arm64-setup.exe`. No pide permisos de administrador, crea un acceso en el menú
+  Inicio y, si quieres, un icono en el escritorio. Al instalar una versión posterior se actualiza la que ya
+  tengas y se conservan las preferencias.
+- **Portable para más equipos**: además de `MetadataManager-v2.2.0-win-x64-portable.exe`, hay versión para
+  Windows de 32 bits (`MetadataManager-v2.2.0-win-x86-portable.exe`) y para ARM de 64 bits
+  (`MetadataManager-v2.2.0-win-arm64-portable.exe`). Es un solo archivo que no necesita instalar nada.
+- Al desinstalar se retira también «Limpiar metadatos» del menú del Explorador, si lo tenías activado. Las
+  preferencias se quedan en `%APPDATA%\MetadataManager`.
+- **Ayuda → Licencias** muestra la licencia del programa y las de los componentes que incluye.
+- `SHA256SUMS`, con el hash de cada archivo para comprobar la descarga.
+
+### Corregido
+- Al deshacer una limpieza, el archivo podía quedarse con la fecha de creación normalizada (por defecto,
+  01/01/2000) en lugar de recuperar la original.
+
 ## [2.1.0] - 2026-12-22
 
 ### Corregido

@@ -146,6 +146,12 @@ La edición de etiquetas EXIF y el borrado en formatos menos comunes requieren E
   <data name="LabelFilter" xml:space="preserve">
     <value>Filtrar:</value>
   </data>
+  <data name="MenuLicenses" xml:space="preserve">
+    <value>&amp;Licencias...</value>
+  </data>
+  <data name="TitleLicenses" xml:space="preserve">
+    <value>Licencias</value>
+  </data>
   <data name="MenuAbout" xml:space="preserve">
     <value>&amp;Acerca de...</value>
   </data>

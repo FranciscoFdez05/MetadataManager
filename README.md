@@ -18,6 +18,22 @@ sistema de archivos.
 
 ![Ventana principal de MetadataManager](docs/images/main.png)
 
+## Descargas
+
+Versión **v2.2.0** para Windows 10 y 11:
+
+| Equipo | Instalador | Portable |
+| --- | --- | --- |
+| x64 (lo habitual) | [Instalador](https://github.com/FranciscoFdez05/MetadataManager/releases/download/v2.2.0/MetadataManager-v2.2.0-win-x64-setup.exe) | [Portable](https://github.com/FranciscoFdez05/MetadataManager/releases/download/v2.2.0/MetadataManager-v2.2.0-win-x64-portable.exe) |
+| x86 (32 bits) | [Instalador](https://github.com/FranciscoFdez05/MetadataManager/releases/download/v2.2.0/MetadataManager-v2.2.0-win-x86-setup.exe) | [Portable](https://github.com/FranciscoFdez05/MetadataManager/releases/download/v2.2.0/MetadataManager-v2.2.0-win-x86-portable.exe) |
+| ARM64 | [Instalador](https://github.com/FranciscoFdez05/MetadataManager/releases/download/v2.2.0/MetadataManager-v2.2.0-win-arm64-setup.exe) | [Portable](https://github.com/FranciscoFdez05/MetadataManager/releases/download/v2.2.0/MetadataManager-v2.2.0-win-arm64-portable.exe) |
+
+- El **instalador** no pide permisos de administrador, crea un acceso en el menú Inicio y actualiza la
+  versión que ya tengas.
+- El **portable** es un único archivo: descárgalo y ábrelo.
+- Ambos incluyen .NET. El hash de cada archivo está en
+  [SHA256SUMS](https://github.com/FranciscoFdez05/MetadataManager/releases/download/v2.2.0/SHA256SUMS).
+
 ## Características
 
 ### Lectura
@@ -101,8 +117,8 @@ sistema de archivos.
 
 ## Requisitos
 
-- Windows con [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0), o el
-  ejecutable autocontenido, que no necesita nada instalado.
+- Windows 10 u 11 de 64 bits, 32 bits o ARM64. Las descargas no necesitan nada instalado; para ejecutar una
+  compilación propia hace falta el [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
 - Opcional: [ExifTool](https://exiftool.org/). La aplicación lo busca en la ruta que hayas conectado
   a mano, junto a su propio ejecutable y en el `PATH`. Si no lo tienes en el `PATH`, pulsa el botón
   **ExifTool** de la barra (o haz clic en el indicador de la barra de estado) y seleccionas
@@ -138,11 +154,20 @@ Requiere el SDK de .NET 10 o posterior.
 dotnet build                                            # compila la solución
 dotnet run --project src/MetadataManager                # ejecuta la aplicación
 dotnet run --project src/MetadataManager -- "C:\ruta\foto.jpg"   # abre con archivos ya cargados
-dotnet test                                             # 262 pruebas automatizadas
+dotnet test                                             # 263 pruebas automatizadas
 
 # Ejecutable único que no requiere el runtime de .NET
 dotnet publish src/MetadataManager -c Release -r win-x64 -p:PublishSingleFile=true
 ```
+
+Para generar los archivos de una release (instaladores, portables y `SHA256SUMS`) en `publish\vX.Y.Z\`:
+
+```powershell
+.\empaquetar.ps1
+```
+
+Al subir una etiqueta `vX.Y.Z`, GitHub Actions repite las pruebas, instala y actualiza cada paquete en una
+máquina limpia y deja la release **en borrador** con el texto de `CHANGELOG.md`.
 
 Las pruebas de integración con ExifTool real se omiten salvo que la variable `EXIFTOOL_PATH`
 apunte al ejecutable:
@@ -166,10 +191,13 @@ MetadataManager/
 │       ├── Resources/             Textos de la interfaz (español neutro e inglés)
 │       └── Assets/                Icono de la aplicación
 ├── tests/MetadataManager.Tests/   Pruebas con xUnit
+├── instalador/                    Instalador (Inno Setup) y comprobación de los paquetes
 ├── docs/images/                   Capturas e icono para la documentación
 ├── Directory.Build.props          Configuración común y versión del producto
 ├── Directory.Packages.props       Versiones centralizadas de los paquetes NuGet
 ├── compilar.cmd, compilar.ps1     Compila, prueba y publica en un paso
+├── empaquetar.ps1                 Genera los archivos de una release
+├── THIRD-PARTY-NOTICES.txt        Licencias de los componentes incluidos
 ├── global.json                    SDK de .NET requerido
 └── .editorconfig                  Estilo de código
 ```
@@ -209,4 +237,5 @@ copia de seguridad o el de copia limpia; si eliges sobrescribir, tampoco se pued
 
 ## Licencia
 
-MIT. Consulta el archivo [LICENSE](LICENSE).
+MIT. Consulta el archivo [LICENSE](LICENSE). Las licencias de los componentes incluidos están en
+[THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) y, dentro del programa, en Ayuda → Licencias.

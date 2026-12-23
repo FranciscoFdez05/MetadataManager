@@ -83,7 +83,9 @@ namespace MetadataManager.Services
                     case UndoRestore restore:
                         if (!File.Exists(restore.BackupPath)) return CoreStrings.UndoBackupMissing;
                         if (FileStamp.Of(restore.Path) != restore.Stamp) return CoreStrings.UndoModified;
+                        DateTime creation = File.GetCreationTimeUtc(restore.BackupPath);
                         SafeFileWriter.SwapByRenaming(restore.BackupPath, restore.Path);
+                        RestoreCreationTime(restore.Path, creation);
                         break;
 
                     case UndoCreatedCopy copy:
@@ -97,6 +99,22 @@ namespace MetadataManager.Services
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 return ex.Message;
+            }
+        }
+
+        /// <summary>
+        /// Windows puede asignar a un archivo recién renombrado la fecha de creación del que tenía antes
+        /// ese nombre («tunneling» de NTFS), que aquí es la ya normalizada: se vuelve a poner la original.
+        /// </summary>
+        private static void RestoreCreationTime(string path, DateTime creationUtc)
+        {
+            try
+            {
+                File.SetCreationTimeUtc(path, creationUtc);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // El contenido ya está restaurado: no se da por fallido solo por la fecha.
             }
         }
     }

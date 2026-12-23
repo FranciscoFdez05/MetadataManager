@@ -20,9 +20,12 @@
   <!-- Metadatos del producto, compartidos por la aplicación y la librería. -->
   <PropertyGroup>
     <Product>MetadataManager</Product>
-    <Version>2.1.0</Version>
-    <Authors>Francisco</Authors>
-    <Copyright>Copyright (c) Francisco</Copyright>
+    <Version>2.2.0</Version>
+    <Authors>FranciscoFdez05</Authors>
+    <Company>FranciscoFdez05</Company>
+    <Copyright>© 2026 FranciscoFdez05</Copyright>
+    <!-- La versión del ejecutable se muestra sin el identificador del commit. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <NeutralLanguage>es</NeutralLanguage>
     <RepositoryUrl>https://github.com/FranciscoFdez05/MetadataManager</RepositoryUrl>
   </PropertyGroup>

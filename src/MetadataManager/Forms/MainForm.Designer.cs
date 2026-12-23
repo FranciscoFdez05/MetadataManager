@@ -48,6 +48,7 @@ namespace MetadataManager
             menuConnectExifTool = new ToolStripMenuItem();
             menuOptions = new ToolStripMenuItem();
             menuHelp = new ToolStripMenuItem();
+            menuLicenses = new ToolStripMenuItem();
             menuAbout = new ToolStripMenuItem();
             toolStrip = new ToolStrip();
             buttonAddFiles = new ToolStripButton();
@@ -281,10 +282,17 @@ namespace MetadataManager
             //
             // menuHelp
             //
-            menuHelp.DropDownItems.AddRange(new ToolStripItem[] { menuAbout });
+            menuHelp.DropDownItems.AddRange(new ToolStripItem[] { menuLicenses, menuAbout });
             menuHelp.Name = "menuHelp";
             menuHelp.Size = new Size(53, 20);
             menuHelp.Text = "A&yuda";
+            //
+            // menuLicenses
+            //
+            menuLicenses.Name = "menuLicenses";
+            menuLicenses.Size = new Size(180, 22);
+            menuLicenses.Text = "&Licencias";
+            menuLicenses.Click += OnLicensesRequested;
             //
             // menuAbout
             //
@@ -717,6 +725,7 @@ namespace MetadataManager
         private ToolStripMenuItem menuConnectExifTool;
         private ToolStripMenuItem menuOptions;
         private ToolStripMenuItem menuHelp;
+        private ToolStripMenuItem menuLicenses;
         private ToolStripMenuItem menuAbout;
         private ToolStrip toolStrip;
         private ToolStripButton buttonAddFiles;

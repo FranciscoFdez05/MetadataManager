@@ -182,6 +182,22 @@ public class PreviewInterfaceTests
         });
     }
 
+    [Fact]
+    public void The_licenses_window_includes_every_bundled_component()
+    {
+        RunInterface(() =>
+        {
+            using var window = new LicensesForm();
+            ShowOffScreen(window);
+            string text = Find<TextBox>(window, "textLicenses").Text;
+
+            foreach (string component in new[] { "MIT License", "MetadataExtractor", "XmpCore", "PDFsharp", ".NET Runtime" })
+            {
+                Assert.Contains(component, text);
+            }
+        });
+    }
+
     private static string CreateLandscape(TempWorkspace workspace, string name)
     {
         string path = workspace.Combine(name);
@@ -234,6 +250,14 @@ public class PreviewInterfaceTests
         {
             try
             {
+                // Un error dentro del bucle de mensajes debe fallar la prueba, no abrir un diálogo que nadie cierra.
+                Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException, threadScope: true);
+
+                // DoEvents retira el contexto de sincronización al terminar: sin fijarlo, lo que sigue a
+                // un await tocaría la ventana desde otro hilo y la prueba podía quedarse bloqueada.
+                WindowsFormsSynchronizationContext.AutoInstall = false;
+                SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
+
                 action();
             }
             catch (Exception ex)
@@ -242,9 +266,10 @@ public class PreviewInterfaceTests
             }
         });
 
+        thread.IsBackground = true;
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
-        thread.Join();
+        Assert.True(thread.Join(TimeSpan.FromSeconds(90)), "La ventana se quedó bloqueada.");
         failure?.Throw();
     }
 }

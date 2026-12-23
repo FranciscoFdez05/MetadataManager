@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <PackageVersion Include="MetadataExtractor" Version="2.9.0" />
+    <!-- No subir de la 6.2.x: PDFsharp cambia de MIT a AGPL o licencia comercial desde la 6.5.0. -->
     <PackageVersion Include="PDFsharp" Version="6.2.4" />
     <PackageVersion Include="System.Drawing.Common" Version="10.0.0" />
   </ItemGroup>

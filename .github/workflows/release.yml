@@ -1,0 +1,45 @@
+name: release
+
+# Al subir una etiqueta vX.Y.Z se crea la release en borrador, con el texto de CHANGELOG.md.
+# Publicarla es siempre un paso manual.
+on:
+  push:
+    tags: [ 'v*' ]
+
+permissions:
+  contents: read
+
+jobs:
+  comprobaciones:
+    uses: ./.github/workflows/build.yml
+
+  borrador:
+    needs: comprobaciones
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: paquetes
+          path: paquetes
+
+      - name: Crear la release en borrador
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $version = ([xml](Get-Content Directory.Build.props -Raw)).SelectSingleNode('//Version').InnerText
+          if ($env:TAG -ne "v$version") { throw "La etiqueta $env:TAG no coincide con la versión v$version." }
+
+          $changelog = (Get-Content CHANGELOG.md -Raw) -replace "`r", ''
+          $section = [regex]::Match($changelog, "(?ms)^## \[$([regex]::Escape($env:TAG))\][^\n]*\n(.*?)(?=^## |\z)")
+          if (-not $section.Success -or -not $section.Groups[1].Value.Trim()) { throw "CHANGELOG.md no describe $env:TAG." }
+          Set-Content notas.md $section.Groups[1].Value.Trim() -Encoding utf8
+
+          gh release create $env:TAG --draft --verify-tag --title "MetadataManager $env:TAG" --notes-file notas.md (Get-ChildItem paquetes -File).FullName

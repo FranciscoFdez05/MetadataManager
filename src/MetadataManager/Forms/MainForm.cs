@@ -136,7 +136,7 @@ namespace MetadataManager
         }
 
         private static string ApplicationVersion =>
-            Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0";
+            Assembly.GetExecutingAssembly().GetName().Version is { } version ? $"v{version.ToString(3)}" : string.Empty;
 
         private FileEntry? SelectedFile =>
             listViewFiles.SelectedItems.Count > 0 ? listViewFiles.SelectedItems[0].Tag as FileEntry : null;
@@ -290,6 +290,7 @@ namespace MetadataManager
             menuConnectExifTool.Text = Strings.MenuConnectExifTool;
             menuOptions.Text = Strings.MenuOptions;
             menuHelp.Text = Strings.MenuHelp;
+            menuLicenses.Text = Strings.MenuLicenses;
             menuAbout.Text = Strings.MenuAbout;
 
             buttonAddFiles.Text = Strings.ToolAddFiles;
@@ -465,6 +466,12 @@ namespace MetadataManager
             MessageBox.Show(this,
                 string.Format(CultureInfo.CurrentCulture, Strings.AboutText, ApplicationVersion),
                 Strings.TitleAbout, MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        private void OnLicensesRequested(object? sender, EventArgs e)
+        {
+            using var dialog = new LicensesForm();
+            dialog.ShowDialog(this);
         }
 
         private void OnExitRequested(object? sender, EventArgs e) => Close();

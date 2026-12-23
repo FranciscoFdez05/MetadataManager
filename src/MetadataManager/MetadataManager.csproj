@@ -5,6 +5,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>MetadataManager</RootNamespace>
     <AssemblyName>MetadataManager</AssemblyName>
+    <AssemblyTitle>MetadataManager: lee, edita y borra metadatos de archivos</AssemblyTitle>
     <Description>Lectura, edición y borrado de metadatos de archivos.</Description>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationDefaultFont>Segoe UI, 9pt</ApplicationDefaultFont>
@@ -24,6 +25,12 @@
 
   <ItemGroup>
     <ProjectReference Include="..\MetadataManager.Core\MetadataManager.Core.csproj" />
+  </ItemGroup>
+
+  <!-- Licencias dentro del ejecutable: el portable es un único archivo. Se ven en Ayuda > Licencias. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\LICENSE" LogicalName="LICENSE" />
+    <EmbeddedResource Include="..\..\THIRD-PARTY-NOTICES.txt" LogicalName="THIRD-PARTY-NOTICES.txt" />
   </ItemGroup>
 
   <!-- Las partes de MainForm se agrupan bajo el formulario en el explorador de soluciones. -->
