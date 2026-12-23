@@ -29,9 +29,20 @@ $work = Join-Path ([IO.Path]::GetTempPath()) "mdm-paquetes-$([guid]::NewGuid().T
 $app = Join-Path $work 'instalado'
 New-Item -ItemType Directory -Force $work | Out-Null
 
+# Si la comprobación se alarga, anota qué procesos y ventanas siguen abiertos: sin esto, un bloqueo no deja rastro.
+$diagnosis = Join-Path $root 'diagnostico.txt'
+$watch = @"
+Start-Sleep 150
+Get-CimInstance Win32_Process | Where-Object { `$_.CreationDate -gt (Get-Date).AddMinutes(-5) } | ForEach-Object {
+    `$p = Get-Process -Id `$_.ProcessId -ErrorAction SilentlyContinue
+    '{0:HH:mm:ss} pid={1} padre={2} ventana="{3}" responde={4} {5}' -f `$_.CreationDate, `$_.ProcessId, `$_.ParentProcessId, `$p.MainWindowTitle, `$p.Responding, `$_.CommandLine
+} | Out-File '$diagnosis' -Encoding utf8
+"@
+$watchdog = Start-Process powershell -WindowStyle Hidden -PassThru -ArgumentList '-NoProfile', '-EncodedCommand', ([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($watch)))
+
 function Assert([bool]$Condition, [string]$Message) {
     if (-not $Condition) { throw "FALLO: $Message" }
-    Write-Host "  ok  $Message"
+    Write-Host "  ok  $(Get-Date -Format HH:mm:ss)  $Message"
 }
 
 # Busca dentro del ejecutable los bytes exactos de cada tamaño del icono.
@@ -77,7 +88,7 @@ function Test-Launch([string]$Path, [string]$Title, [switch]$Cerrar) {
         }
     }
     finally {
-        if (-not $process.HasExited) { $process.Kill(); $process.WaitForExit() }
+        if (-not $process.HasExited) { $process.Kill(); $null = $process.WaitForExit(20000) }
     }
 }
 
@@ -180,6 +191,10 @@ try {
 finally {
     # Si algo falló a mitad, no se deja la instalación de prueba.
     $uninstaller = Join-Path $app 'unins000.exe'
-    if (Test-Path $uninstaller) { Start-Process $uninstaller -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait }
+    if (Test-Path $uninstaller) {
+        $run = Start-Process $uninstaller -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -PassThru
+        $null = $run.WaitForExit(60000)
+    }
+    if (-not $watchdog.HasExited) { $watchdog.Kill() }
     Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
 }

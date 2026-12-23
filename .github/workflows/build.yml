@@ -132,4 +132,10 @@ jobs:
 
       - name: Comprobar los paquetes ${{ matrix.arch }}
         shell: powershell
+        timeout-minutes: 5
         run: ./instalador/comprobar.ps1 -Carpeta paquetes -Arquitectura ${{ matrix.arch }} -SetupAnterior anterior/anterior-${{ matrix.arch }}.exe -Ajustes
+
+      - name: Mostrar qué quedó abierto
+        if: always()
+        shell: powershell
+        run: if (Test-Path diagnostico.txt) { Get-Content diagnostico.txt -Encoding UTF8 }
