@@ -58,7 +58,9 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Generar portables e instaladores
-        run: ./empaquetar.ps1
+        run: |
+          ./empaquetar.ps1
+          Move-Item publish/v* paquetes
 
       # Para probar la actualización hace falta el instalador anterior. La 2.1.0 no tenía:
       # en ese caso se crea uno con su ejecutable publicado.
@@ -86,7 +88,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: paquetes
-          path: publish/v*/*
+          path: paquetes
           if-no-files-found: error
           compression-level: 0
 
