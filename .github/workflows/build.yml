@@ -133,9 +133,11 @@ jobs:
       - name: Comprobar los paquetes ${{ matrix.arch }}
         shell: powershell
         timeout-minutes: 5
-        run: ./instalador/comprobar.ps1 -Carpeta paquetes -Arquitectura ${{ matrix.arch }} -SetupAnterior anterior/anterior-${{ matrix.arch }}.exe -Ajustes
+        run: ./instalador/comprobar-ci.ps1 -Arquitectura ${{ matrix.arch }}
 
-      - name: Mostrar qué quedó abierto
-        if: always()
-        shell: powershell
-        run: if (Test-Path diagnostico.txt) { Get-Content diagnostico.txt -Encoding UTF8 }
+      - name: Subir el diagnóstico
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: diagnostico-${{ matrix.arch }}
+          path: diagnostico
