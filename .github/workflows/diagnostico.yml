@@ -19,8 +19,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variante: [ sin-menu, sin-cerrar, sin-ajustes, sin-portable, sin-nueva, sin-metadatos ]
-        n: [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 ]
+        variante: [ quien ]
+        n: [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20 ]
 
     steps:
       - uses: actions/checkout@v7
@@ -44,18 +44,39 @@ jobs:
         env:
           VARIANTE: ${{ matrix.variante }}
         run: |
+          Add-Type @'
+          using System; using System.Runtime.InteropServices; using System.Text; using System.Collections.Generic;
+          public static class Rm {
+            [StructLayout(LayoutKind.Sequential)] public struct Id { public int Pid; public System.Runtime.InteropServices.ComTypes.FILETIME Start; }
+            [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] public struct Info { public Id Process; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)] public string App; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)] public string Service; public int Type; public uint Status; public uint Session; [MarshalAs(UnmanagedType.Bool)] public bool Restartable; }
+            [DllImport("rstrtmgr.dll", CharSet = CharSet.Unicode)] static extern int RmStartSession(out uint h, int f, StringBuilder key);
+            [DllImport("rstrtmgr.dll", CharSet = CharSet.Unicode)] static extern int RmRegisterResources(uint h, uint n, string[] files, uint a, IntPtr b, uint c, IntPtr d);
+            [DllImport("rstrtmgr.dll")] static extern int RmGetList(uint h, out uint needed, ref uint n, [In, Out] Info[] list, ref uint reasons);
+            [DllImport("rstrtmgr.dll")] static extern int RmEndSession(uint h);
+            public static List<string> Who(string file) {
+              var found = new List<string>(); uint h; RmStartSession(out h, 0, new StringBuilder(64));
+              try { RmRegisterResources(h, 1, new[] { file }, 0, IntPtr.Zero, 0, IntPtr.Zero);
+                uint needed, n = 32, why = 0; var list = new Info[32]; int r = RmGetList(h, out needed, ref n, list, ref why);
+                if (r != 0) found.Add("error " + r);
+                for (int i = 0; i < n; i++) found.Add("pid=" + list[i].Process.Pid + " app=" + list[i].App + " servicio=" + list[i].Service + " tipo=" + list[i].Type);
+              } finally { RmEndSession(h); }
+              return found; } }
+          '@
           $path = "$PWD\instalador\comprobar.ps1"
-          $text = [IO.File]::ReadAllText($path)
-          $before = $text
-          switch ($env:VARIANTE) {
-            'sin-menu' { $text = $text -replace '(?m)^\s+\$command(\.| =).*$', '' }
-            'sin-cerrar' { $text = $text.Replace("'/NORESTART') + ", "'/NORESTART', '/NOCLOSEAPPLICATIONS') + ") }
-            'sin-portable' { $text = $text -replace '(?m)^\s+Test-Launch \$portable .*$', '' }
-            'sin-nueva' { $text = $text -replace '(?m)^\s+Test-Launch \$exe .*$', '' }
-            'sin-metadatos' { $text = $text -replace '(?m)^\s+Test-Metadata \$file.*$', '' }
-          }
-          if ($env:VARIANTE -ne 'sin-ajustes' -and $text -eq $before) { throw 'La variante no cambia nada' }
-          [IO.File]::WriteAllText($path, $text, (New-Object Text.UTF8Encoding $true))
-          foreach ($i in 1..4) {
-            & $path -Carpeta paquetes -Arquitectura x64 -SetupAnterior anterior/anterior-x64.exe -Ajustes:($env:VARIANTE -ne 'sin-ajustes')
-          }
+          $text = [IO.File]::ReadAllText($path).Replace("'/NORESTART') + ", "'/NORESTART', '/NOCLOSEAPPLICATIONS') + ")
+          $mark = "    Invoke-Setup `$Setup @()"
+          if (-not $text.Contains($mark)) { throw 'No encuentro la actualización' }
+          $query = @'
+              foreach ($q in 1..12) {
+                foreach ($line in [Rm]::Who($exe)) {
+                  $id = [int]($line -replace '^pid=(\d+).*', '$1')
+                  $c = Get-CimInstance Win32_Process -Filter "ProcessId=$id"
+                  Write-Host "EN-USO $q $line ruta=$($c.ExecutablePath) padre=$($c.ParentProcessId)"
+                }
+                Start-Sleep -Milliseconds 40
+              }
+              Write-Host 'CONSULTADO'
+
+          '@
+          [IO.File]::WriteAllText($path, $text.Replace($mark, $query + $mark), (New-Object Text.UTF8Encoding $true))
+          foreach ($i in 1..6) { & $path -Carpeta paquetes -Arquitectura x64 -SetupAnterior anterior/anterior-x64.exe -Ajustes }
