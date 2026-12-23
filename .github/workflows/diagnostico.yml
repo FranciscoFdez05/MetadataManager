@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variante: [ metadatos, con-archivo, terminar, anterior, completo ]
+        variante: [ sin-menu, sin-cerrar, sin-ajustes, sin-portable, sin-nueva, sin-metadatos ]
         n: [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 ]
 
     steps:
@@ -44,35 +44,18 @@ jobs:
         env:
           VARIANTE: ${{ matrix.variante }}
         run: |
-          $portable = (Get-ChildItem paquetes/*x64-portable.exe).FullName
-          $setup = (Get-ChildItem paquetes/*x64-setup.exe).FullName
-          $sample = "$env:TEMP\nota.txt"
-          Set-Content $sample prueba
-          function Open-App($exe, $file, [switch]$Kill) {
-            $options = @{ FilePath = $exe; PassThru = $true }
-            if ($file) { $options.ArgumentList = "`"$file`"" }
-            $p = Start-Process @options
-            do { Start-Sleep -Milliseconds 250; $p.Refresh() } while (-not $p.HasExited -and -not $p.MainWindowTitle)
-            if ($Kill) { $p.Kill() } else { $null = $p.CloseMainWindow() }
-            if (-not $p.WaitForExit(20000)) { throw 'No se cierra' }
+          $path = "$PWD\instalador\comprobar.ps1"
+          $text = [IO.File]::ReadAllText($path)
+          $before = $text
+          switch ($env:VARIANTE) {
+            'sin-menu' { $text = $text -replace '(?m)^\s+\$command(\.| =).*$', '' }
+            'sin-cerrar' { $text = $text.Replace("'/NORESTART') + ", "'/NORESTART', '/NOCLOSEAPPLICATIONS') + ") }
+            'sin-portable' { $text = $text -replace '(?m)^\s+Test-Launch \$portable .*$', '' }
+            'sin-nueva' { $text = $text -replace '(?m)^\s+Test-Launch \$exe .*$', '' }
+            'sin-metadatos' { $text = $text -replace '(?m)^\s+Test-Metadata \$file.*$', '' }
           }
-          if ($env:VARIANTE -eq 'anterior') {
-            $q = Start-Process (Get-ChildItem anterior/*x64*.exe).FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -PassThru
-            if (-not $q.WaitForExit(60000)) { throw 'No instala' }
-          }
-          foreach ($i in 1..8) {
-            switch ($env:VARIANTE) {
-              'metadatos' {
-                foreach ($file in $portable, $setup) {
-                  $null = [Diagnostics.FileVersionInfo]::GetVersionInfo($file)
-                  $null = (Get-FileHash $file).Hash
-                  $null = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($file)).IndexOf('zzzz', [StringComparison]::Ordinal)
-                }
-              }
-              'con-archivo' { Open-App $portable $sample }
-              'terminar' { Open-App $portable $sample -Kill }
-              'anterior' { Open-App "$env:LOCALAPPDATA\Programs\MetadataManager\MetadataManager.exe" }
-              'completo' { if ($i -le 4) { ./instalador/comprobar.ps1 -Carpeta paquetes -Arquitectura x64 -SetupAnterior anterior/anterior-x64.exe -Ajustes | Select-Object -Last 1 } }
-            }
-            "$(Get-Date -Format HH:mm:ss) vuelta $i"
+          if ($env:VARIANTE -ne 'sin-ajustes' -and $text -eq $before) { throw 'La variante no cambia nada' }
+          [IO.File]::WriteAllText($path, $text, (New-Object Text.UTF8Encoding $true))
+          foreach ($i in 1..4) {
+            & $path -Carpeta paquetes -Arquitectura x64 -SetupAnterior anterior/anterior-x64.exe -Ajustes:($env:VARIANTE -ne 'sin-ajustes')
           }
