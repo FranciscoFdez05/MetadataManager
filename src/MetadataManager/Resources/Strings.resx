@@ -288,7 +288,7 @@ La edición de etiquetas EXIF y el borrado en formatos menos comunes requieren E
     <value>Normalizar también las fechas del sistema de archivos</value>
   </data>
   <data name="OptionsRestart" xml:space="preserve">
-    <value>El cambio de idioma se aplicará al reiniciar la aplicación.</value>
+    <value>El idioma y el tema se aplican al reiniciar la aplicación.</value>
   </data>
   <data name="OptionsShowThumbnail" xml:space="preserve">
     <value>Mostrar la vista previa del archivo</value>
@@ -690,6 +690,98 @@ Para generar su vista previa, Windows tiene que abrir el archivo con el controla
     <value>Limpiar metadatos</value>
   </data>
   <data name="OptionsExplorerMenu" xml:space="preserve">
-    <value>Añadir «Limpiar metadatos» al menú del Explorador</value>
+    <value>Añadir «Limpiar metadatos» y los perfiles al menú del Explorador</value>
+  </data>
+  <data name="LabelProfile" xml:space="preserve">
+    <value>Perfil:</value>
+  </data>
+  <data name="ButtonSaveProfile" xml:space="preserve">
+    <value>Guardar</value>
+  </data>
+  <data name="ButtonDeleteProfile" xml:space="preserve">
+    <value>Eliminar</value>
+  </data>
+  <data name="MenuCleanProfile" xml:space="preserve">
+    <value>Limpiar con &amp;perfil</value>
+  </data>
+  <data name="ExplorerProfilesVerb" xml:space="preserve">
+    <value>Limpiar con perfil</value>
+  </data>
+  <data name="MsgProfileMissing" xml:space="preserve">
+    <value>El perfil «{0}» ya no existe. No se ha modificado ningún archivo.</value>
+  </data>
+  <data name="MenuCheckUpdates" xml:space="preserve">
+    <value>&amp;Buscar actualizaciones...</value>
+  </data>
+  <data name="TitleUpdates" xml:space="preserve">
+    <value>Actualizaciones</value>
+  </data>
+  <data name="UpdateNone" xml:space="preserve">
+    <value>Tienes la última versión ({0}).</value>
+  </data>
+  <data name="UpdateUnknown" xml:space="preserve">
+    <value>No se ha podido saber cuál es la última versión.</value>
+  </data>
+  <data name="UpdateAvailableQuestion" xml:space="preserve">
+    <value>Hay una versión nueva: {0}. Tienes la {1}.
+
+¿Abrir la página de descarga?</value>
+  </data>
+  <data name="UpdateFailed" xml:space="preserve">
+    <value>No se ha podido consultar GitHub</value>
+  </data>
+  <data name="StatusUpdateAvailable" xml:space="preserve">
+    <value>Nueva versión: {0}</value>
+  </data>
+  <data name="OptionsTheme" xml:space="preserve">
+    <value>Tema:</value>
+  </data>
+  <data name="OptionsThemeAuto" xml:space="preserve">
+    <value>El de Windows</value>
+  </data>
+  <data name="OptionsThemeLight" xml:space="preserve">
+    <value>Claro</value>
+  </data>
+  <data name="OptionsThemeDark" xml:space="preserve">
+    <value>Oscuro</value>
+  </data>
+  <data name="OptionsCheckUpdates" xml:space="preserve">
+    <value>Avisar de versiones nuevas (consulta GitHub una vez al día)</value>
+  </data>
+  <data name="AccessibleFileList" xml:space="preserve">
+    <value>Archivos</value>
+  </data>
+  <data name="AccessibleMetadata" xml:space="preserve">
+    <value>Metadatos del archivo seleccionado</value>
+  </data>
+  <data name="AccessiblePreview" xml:space="preserve">
+    <value>Vista previa</value>
+  </data>
+  <data name="AccessibleFilter" xml:space="preserve">
+    <value>Filtrar propiedades</value>
+  </data>
+  <data name="AccessibleRiskFilter" xml:space="preserve">
+    <value>Filtrar por riesgo</value>
+  </data>
+  <data name="AccessibleProgress" xml:space="preserve">
+    <value>Progreso</value>
+  </data>
+  <data name="AccessibleResults" xml:space="preserve">
+    <value>Resultado de cada archivo</value>
+  </data>
+  <data name="AccessibleChanges" xml:space="preserve">
+    <value>Cambios en los metadatos</value>
+  </data>
+  <data name="AccessiblePlan" xml:space="preserve">
+    <value>Nombres nuevos</value>
+  </data>
+  <data name="AccessibleCategory" xml:space="preserve">
+    <value>{0}, {1} propiedades, {2}</value>
+  </data>
+  <data name="AccessibleCollapsed" xml:space="preserve">
+    <value>contraída</value>
+  </data>
+  <data name="AccessibleExpanded" xml:space="preserve">
+    <value>expandida</value>
   </data>
 </root>

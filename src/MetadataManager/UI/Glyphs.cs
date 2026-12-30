@@ -31,12 +31,12 @@ namespace MetadataManager.UI
         /// <summary>Tamaño de diseño: el de un icono de barra de herramientas al 100 %.</summary>
         public const int DesignSize = 16;
 
-        private static readonly Color Accent = Color.FromArgb(37, 99, 235);
-        private static readonly Color Neutral = Color.FromArgb(71, 85, 105);
-        private static readonly Color Positive = Color.FromArgb(22, 140, 75);
-        private static readonly Color Negative = Color.FromArgb(200, 40, 40);
+        private static Color Accent => Application.IsDarkModeEnabled ? Color.FromArgb(96, 150, 250) : Color.FromArgb(37, 99, 235);
+        private static Color Neutral => Application.IsDarkModeEnabled ? Color.FromArgb(176, 188, 204) : Color.FromArgb(71, 85, 105);
+        private static Color Positive => Application.IsDarkModeEnabled ? Color.FromArgb(60, 180, 110) : Color.FromArgb(22, 140, 75);
+        private static Color Negative => Application.IsDarkModeEnabled ? Color.FromArgb(240, 100, 100) : Color.FromArgb(200, 40, 40);
         private static readonly Color Folder = Color.FromArgb(226, 150, 30);
-        private static readonly Color Paper = Color.White;
+        private static Color Paper => Application.IsDarkModeEnabled ? Color.FromArgb(52, 58, 68) : Color.White;
 
         private static readonly Dictionary<(Glyph, int), Bitmap> Cache = new();
 
@@ -214,7 +214,7 @@ namespace MetadataManager.UI
         {
             const float radius = 3.5f;
 
-            using (var ring = new SolidBrush(Color.White)) g.FillEllipse(ring, cx - radius - 0.8f, cy - radius - 0.8f, (radius + 0.8f) * 2, (radius + 0.8f) * 2);
+            using (var ring = new SolidBrush(Application.IsDarkModeEnabled ? SystemColors.Control : Color.White)) g.FillEllipse(ring, cx - radius - 0.8f, cy - radius - 0.8f, (radius + 0.8f) * 2, (radius + 0.8f) * 2);
             using (var fill = new SolidBrush(color)) g.FillEllipse(fill, cx - radius, cy - radius, radius * 2, radius * 2);
 
             if (!plus) return;

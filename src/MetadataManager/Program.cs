@@ -24,6 +24,7 @@ namespace MetadataManager
             ExifTool.Configure(settings.ExifToolPath);
 
             ApplicationConfiguration.Initialize();
+            Palette.Apply(settings.Theme);
 
             try
             {
@@ -33,7 +34,13 @@ namespace MetadataManager
                     return;
                 }
 
-                RepairExplorerMenu();
+                if (args.Length > 2 && args[0] == ExplorerMenu.ProfileArgument)
+                {
+                    CleanWithProfile(settings, args[1], args[2..]);
+                    return;
+                }
+
+                RepairExplorerMenu(settings);
                 Application.Run(new MainForm(settings, args));
             }
             finally
@@ -46,17 +53,42 @@ namespace MetadataManager
         /// <summary>Limpia sin abrir la ventana principal los archivos elegidos en el Explorador.</summary>
         private static void CleanFromExplorer(AppSettings settings, string[] paths)
         {
-            var all = PathCollector.Collect("MetadataManager.Limpiar", paths, TimeSpan.FromMilliseconds(900));
-            var files = all?.Where(File.Exists).ToList();
-
-            if (files is { Count: > 0 }) Application.Run(new QuickCleanForm(files, settings.ToCleanOptions()));
+            CleanCollected("MetadataManager.Limpiar", paths, settings.ToCleanOptions());
         }
 
-        private static void RepairExplorerMenu()
+        private static void CleanWithProfile(AppSettings settings, string name, string[] paths)
+        {
+            var profile = CleanProfile.Find(settings.Profiles, name);
+            var options = settings.ToCleanOptions();
+            options.Kinds = profile?.Kinds;
+
+            // Cada perfil reúne sus archivos por separado: dos limpiezas distintas no se deben mezclar.
+            string channel = "MetadataManager.Perfil." + Convert.ToHexString(
+                System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(name)), 0, 8);
+
+            if (profile is not null)
+            {
+                CleanCollected(channel, paths, options);
+                return;
+            }
+
+            // Sin el perfil no se sabe qué quitar: limpiarlo todo sería borrar de más.
+            if (PathCollector.Collect(channel, paths, TimeSpan.FromMilliseconds(900)) is null) return;
+            MessageBox.Show(string.Format(System.Globalization.CultureInfo.CurrentCulture, Strings.MsgProfileMissing, name),
+                "MetadataManager", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+
+        private static void CleanCollected(string channel, string[] paths, CleanOptions options)
+        {
+            var files = PathCollector.Collect(channel, paths, TimeSpan.FromMilliseconds(900))?.Where(File.Exists).ToList();
+            if (files is { Count: > 0 }) Application.Run(new QuickCleanForm(files, options));
+        }
+
+        private static void RepairExplorerMenu(AppSettings settings)
         {
             try
             {
-                new ExplorerMenu().RepairIfMoved(Application.ExecutablePath);
+                new ExplorerMenu().Repair(Application.ExecutablePath, settings.Profiles);
             }
             catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
             {

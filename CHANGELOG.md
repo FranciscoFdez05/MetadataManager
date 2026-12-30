@@ -3,7 +3,36 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); el proyecto sigue
 [versionado semántico](https://semver.org/lang/es/).
 
-## [v2.2.0] - 2026-12-23
+## [2.3.0] - 2026-12-30
+
+### Cambiado
+- Los vídeos MP4, MOV, M4A y 3GP y las imágenes HEIC y AVIF se limpian con un método propio aunque tengas
+  ExifTool. Así se quitan también las fechas de cada pista y las pistas con el recorrido GPS, que ExifTool deja.
+  La limpieza selectiva de estos formatos sigue necesitando ExifTool.
+- Los nombres de los archivos descargables ya no llevan «v» delante de la versión: antes
+  `MetadataManager-v2.2.0-win-x64-setup.exe` y ahora `MetadataManager-2.3.0-win-x64-setup.exe`. Tampoco aparece en el
+  título de la ventana ni en «Acerca de».
+
+### Añadido
+- **Limpieza de MP4, MOV, M4A, 3GP, HEIC y AVIF sin ExifTool** y sin recomprimir. Antes, sin él, en los vídeos solo se
+  cambiaban las fechas del archivo.
+- **Perfiles de limpieza**: guarda con un nombre qué datos quitar y repítelo desde Herramientas, el menú contextual o
+  el menú del Explorador. Vienen dos de partida: «Solo ubicación» y «Para redes sociales».
+- **Línea de comandos** para analizar y limpiar desde scripts, con salida en JSON. Por defecto crea copias limpias y no
+  toca los originales. Se descarga aparte: `metadatamanager-cli-2.3.0-win-x64.exe`,
+  `metadatamanager-cli-2.3.0-win-x86.exe` y `metadatamanager-cli-2.3.0-win-arm64.exe`.
+- **Tema oscuro**. Por defecto se usa el que tenga Windows; se puede fijar claro u oscuro en Opciones.
+- **Aviso de versiones nuevas**, desactivado por defecto: consulta GitHub como máximo una vez al día. También se puede
+  comprobar a mano en Ayuda → Buscar actualizaciones. No envía datos tuyos ni descarga nada.
+- Los controles tienen nombre para los lectores de pantalla, y las categorías de la tabla se abren y cierran con el
+  teclado (Intro, espacio y flechas laterales).
+- README en inglés y documentación completa en español e inglés.
+
+### Corregido
+- El análisis de privacidad daba riesgo «Ninguno» a vídeos MP4 y MOV con coordenadas, autor o dispositivo, porque esas
+  etiquetas no se leían. Ahora se muestran y cuentan para el riesgo.
+
+## [2.2.0] - 2026-12-23
 
 ### Cambiado
 - La descarga deja de ser un único `MetadataManager.exe` para equipos de 64 bits. Ahora hay un instalador y

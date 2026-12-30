@@ -19,6 +19,7 @@ namespace MetadataManager
             var text = new TextBox
             {
                 Name = "textLicenses",
+                AccessibleName = Strings.TitleLicenses,
                 Dock = DockStyle.Fill,
                 Multiline = true,
                 ReadOnly = true,

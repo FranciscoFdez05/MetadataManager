@@ -12,7 +12,7 @@ namespace MetadataManager
     {
         private const int MaxSize = 2048;
 
-        private readonly PictureBox _picture = new() { Dock = DockStyle.Fill, BackColor = SystemColors.Window };
+        private readonly PictureBox _picture = new() { AccessibleName = Strings.AccessiblePreview, Dock = DockStyle.Fill, BackColor = SystemColors.Window };
         private readonly CancellationTokenSource _cancellation = new();
         private readonly string _path;
         private readonly bool _allowExecutable;

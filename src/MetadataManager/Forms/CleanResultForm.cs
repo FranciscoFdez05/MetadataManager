@@ -1,6 +1,7 @@
 using System.Globalization;
 using MetadataManager.Resources;
 using MetadataManager.Services;
+using MetadataManager.UI;
 
 namespace MetadataManager
 {
@@ -9,8 +10,8 @@ namespace MetadataManager
     {
         private const int MaxShownValue = 300;
 
-        private readonly ListView _files = CreateList("listViewResults");
-        private readonly ListView _changes = CreateList("listViewChanges");
+        private readonly ListView _files = CreateList("listViewResults", Strings.AccessibleResults);
+        private readonly ListView _changes = CreateList("listViewChanges", Strings.AccessibleChanges);
         private readonly SplitContainer _split = new() { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal };
 
         public CleanResultForm(IReadOnlyList<CleanResult> results)
@@ -33,8 +34,8 @@ namespace MetadataManager
                 ForeColor = result.Scope switch
                 {
                     CleanScope.Complete => SystemColors.WindowText,
-                    CleanScope.Failed => Color.Firebrick,
-                    _ => Color.FromArgb(160, 90, 0)
+                    CleanScope.Failed => Palette.Error,
+                    _ => Palette.Warning
                 }
             }).ToArray());
             _files.SelectedIndexChanged += (_, _) => ShowChanges();
@@ -89,9 +90,10 @@ namespace MetadataManager
         private static string Shorten(string? value) =>
             value is null ? "—" : value.Length <= MaxShownValue ? value : value[..MaxShownValue] + "…";
 
-        private static ListView CreateList(string name) => new()
+        private static ListView CreateList(string name, string description) => new()
         {
             Name = name,
+            AccessibleName = description,
             Dock = DockStyle.Fill,
             View = View.Details,
             FullRowSelect = true,

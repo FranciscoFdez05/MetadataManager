@@ -20,7 +20,7 @@
   #define AppName "MetadataManager"
 #endif
 #ifndef OutputName
-  #define OutputName "MetadataManager-v" + AppVersion + "-win-" + Arch + "-setup"
+  #define OutputName "MetadataManager-" + AppVersion + "-win-" + Arch + "-setup"
 #endif
 
 #define Publisher "FranciscoFdez05"
@@ -31,7 +31,7 @@
 AppId={{{#AppGuid}}
 AppName={#AppName}
 AppVersion={#AppVersion}
-AppVerName={#AppName} v{#AppVersion}
+AppVerName={#AppName} {#AppVersion}
 AppPublisher={#Publisher}
 AppPublisherURL=https://github.com/{#Publisher}
 AppSupportURL={#Repository}/issues
@@ -95,5 +95,8 @@ begin
   if (CurUninstallStep = usUninstall)
     and RegQueryStringValue(HKCU, ExplorerKey + '\command', '', Command)
     and (Pos(Lowercase(ExpandConstant('{app}\{#ExeName}')), Lowercase(Command)) > 0) then
+  begin
     RegDeleteKeyIncludingSubkeys(HKCU, ExplorerKey);
+    RegDeleteKeyIncludingSubkeys(HKCU, ExplorerKey + '.Perfiles');
+  end;
 end;

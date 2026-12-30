@@ -18,6 +18,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\MetadataManager.Core\MetadataManager.Core.csproj" />
     <ProjectReference Include="..\..\src\MetadataManager\MetadataManager.csproj" />
+    <ProjectReference Include="..\..\src\MetadataManager.Cli\MetadataManager.Cli.csproj" />
   </ItemGroup>
 
 </Project>

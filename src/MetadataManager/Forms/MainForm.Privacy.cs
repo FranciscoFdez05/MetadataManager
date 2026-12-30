@@ -2,6 +2,7 @@ using System.Globalization;
 using MetadataManager.Models;
 using MetadataManager.Resources;
 using MetadataManager.Services;
+using MetadataManager.UI;
 
 namespace MetadataManager
 {
@@ -52,8 +53,8 @@ namespace MetadataManager
             cell.Text = DescribeRisk(entry);
             cell.ForeColor = entry.Risk switch
             {
-                PrivacyRisk.High => Color.Firebrick,
-                PrivacyRisk.Medium => Color.FromArgb(160, 90, 0),
+                PrivacyRisk.High => Palette.Error,
+                PrivacyRisk.Medium => Palette.Warning,
                 _ => SystemColors.WindowText
             };
         }

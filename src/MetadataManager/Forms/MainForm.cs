@@ -26,10 +26,6 @@ namespace MetadataManager
         [DllImport("user32.dll", CharSet = CharSet.Auto)]
         private static extern IntPtr SendMessage(IntPtr hWnd, int message, IntPtr wParam, IntPtr lParam);
 
-        private static readonly Color EditableCellColor = Color.FromArgb(255, 251, 230);
-        private static readonly Color CategoryBackColor = Color.FromArgb(238, 242, 248);
-        private static readonly Color CategoryForeColor = Color.FromArgb(30, 58, 110);
-
         private readonly List<MetadataEntry> _entries = new();
         private readonly HashSet<string> _collapsedCategories = new(StringComparer.OrdinalIgnoreCase);
         private readonly AppSettings _settings;
@@ -40,7 +36,7 @@ namespace MetadataManager
         private CancellationTokenSource? _operationCancellation;
 
         /// <summary>Enlace de la barra de estado para cancelar: la barra sigue activa mientras se trabaja.</summary>
-        private readonly ToolStripStatusLabel _statusCancel;
+        private readonly StatusLink _statusCancel;
         private Image? _preview;
         private string? _previewText;
 
@@ -91,20 +87,19 @@ namespace MetadataManager
             _categoryFont = new Font(dataGridViewMetadata.Font, FontStyle.Bold);
             _categoryStyle = new DataGridViewCellStyle
             {
-                BackColor = CategoryBackColor,
-                ForeColor = CategoryForeColor,
-                SelectionBackColor = CategoryBackColor,
-                SelectionForeColor = CategoryForeColor,
+                BackColor = Palette.CategoryBack,
+                ForeColor = Palette.CategoryFore,
+                SelectionBackColor = SystemColors.Highlight,
+                SelectionForeColor = SystemColors.HighlightText,
                 Font = _categoryFont
             };
-            _editableStyle = new DataGridViewCellStyle { BackColor = EditableCellColor };
+            _editableStyle = new DataGridViewCellStyle { BackColor = Palette.EditableCell };
 
             _filterTimer = new System.Windows.Forms.Timer { Interval = FilterDelayMilliseconds };
             _filterTimer.Tick += OnFilterTimerTick;
 
-            _statusCancel = new ToolStripStatusLabel
+            _statusCancel = new StatusLink
             {
-                IsLink = true,
                 Visible = false,
                 Text = Strings.ToolCancel,
                 ToolTipText = Strings.TipCancel
@@ -122,6 +117,10 @@ namespace MetadataManager
             };
 
             InitializePreviewMenu();
+            InitializeProfileMenus();
+            InitializeUpdates();
+            Palette.Style(dataGridViewMetadata);
+            listViewFiles.GridLines = !Application.IsDarkModeEnabled;   // Windows las dibuja siempre blancas
             ApplyLocalization();
             ApplyGlyphs();
             LoadWindowIcon();
@@ -136,7 +135,7 @@ namespace MetadataManager
         }
 
         private static string ApplicationVersion =>
-            Assembly.GetExecutingAssembly().GetName().Version is { } version ? $"v{version.ToString(3)}" : string.Empty;
+            Assembly.GetExecutingAssembly().GetName().Version is { } version ? version.ToString(3) : string.Empty;
 
         private FileEntry? SelectedFile =>
             listViewFiles.SelectedItems.Count > 0 ? listViewFiles.SelectedItems[0].Tag as FileEntry : null;
@@ -168,6 +167,7 @@ namespace MetadataManager
             RestoreSplitterDistance();
             FitFileColumns();
             _ = Task.Run(_undoStore.PurgeAbandoned);
+            _ = CheckUpdatesQuietlyAsync();
 
             if (_initialPaths.Length > 0) _ = AddPathsAsync(_initialPaths);
         }
@@ -318,6 +318,17 @@ namespace MetadataManager
             comboRisk.ToolTipText = Strings.TipRiskFilter;
             comboRisk.SelectedIndexChanged += OnRiskFilterChanged;
 
+            _menuProfiles.Text = Strings.MenuCleanProfile;
+            _listMenuProfiles.Text = Strings.MenuCleanProfile;
+            _menuCheckUpdates.Text = Strings.MenuCheckUpdates;
+
+            listViewFiles.AccessibleName = Strings.AccessibleFileList;
+            dataGridViewMetadata.AccessibleName = Strings.AccessibleMetadata;
+            pictureThumbnail.AccessibleName = Strings.AccessiblePreview;
+            textBoxFilter.AccessibleName = Strings.AccessibleFilter;
+            comboRisk.AccessibleName = Strings.AccessibleRiskFilter;
+            statusProgress.AccessibleName = Strings.AccessibleProgress;
+
             menuSelectiveClean.Text = Strings.MenuSelectiveClean;
             listMenuSelectiveClean.Text = Strings.MenuSelectiveClean;
             menuBatchEdit.Text = Strings.MenuBatchEdit;
@@ -350,6 +361,8 @@ namespace MetadataManager
             var updated = dialog.Settings;
 
             _settings.Language = updated.Language;
+            _settings.Theme = updated.Theme;
+            _settings.CheckUpdates = updated.CheckUpdates;
             _settings.NormalizationDate = updated.NormalizationDate;
             _settings.OutputMode = updated.OutputMode;
             _settings.PreserveOrientation = updated.PreserveOrientation;
@@ -381,7 +394,7 @@ namespace MetadataManager
             menuRename.Enabled = buttonClean.Enabled;
             listMenuRename.Enabled = buttonClean.Enabled;
 
-            foreach (var item in new[] { menuSelectiveClean, listMenuSelectiveClean, menuBatchEdit, listMenuBatchEdit, menuShiftDates })
+            foreach (var item in new[] { menuSelectiveClean, listMenuSelectiveClean, _menuProfiles, _listMenuProfiles, menuBatchEdit, listMenuBatchEdit, menuShiftDates })
             {
                 item.Enabled = buttonClean.Enabled;
             }
@@ -405,7 +418,7 @@ namespace MetadataManager
                 ? string.Format(CultureInfo.CurrentCulture, Strings.StatusExifToolVersion, version)
                 : available ? Strings.StatusExifToolFound : Strings.StatusExifToolMissing;
 
-            statusExifTool.ForeColor = available ? Color.FromArgb(0, 110, 40) : Color.FromArgb(160, 90, 0);
+            statusExifTool.LinkColor = available ? Palette.Success : Palette.Warning;
 
             statusExifTool.ToolTipText = available
                 ? $"{Strings.TipExifToolFound}\n{path}"

@@ -12,8 +12,10 @@ namespace MetadataManager
         {
             if (_isBusy) return;
 
-            using var dialog = new SelectiveCleanForm();
-            if (dialog.ShowDialog(this) == DialogResult.OK) await CleanSelectedAsync(dialog.Kinds).ConfigureAwait(true);
+            using var dialog = new SelectiveCleanForm(_settings.Profiles);
+            var answer = dialog.ShowDialog(this);
+            if (dialog.ProfilesChanged) SaveProfiles(dialog.Profiles);
+            if (answer == DialogResult.OK) await CleanSelectedAsync(dialog.Kinds).ConfigureAwait(true);
         }
 
         /// <param name="kinds">Tipos de datos que se quitan; null los quita todos.</param>

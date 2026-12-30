@@ -1,9 +1,13 @@
 ﻿<#
 .SYNOPSIS
-    Genera los archivos de una release en publish\vX.Y.Z\: portables e instaladores para x64, x86 y ARM64, y SHA256SUMS.
+    Genera los archivos de una release en publish\X.Y.Z\: portables, instaladores y línea de comandos para x64, x86
+    y ARM64, y SHA256SUMS.
 .DESCRIPTION
     La versión sale de Directory.Build.props. Si no se indica -Iscc, descarga Inno Setup en publish\herramientas
     (sin instalarlo) y comprueba su hash.
+.PARAMETER Certificado
+    Huella de un certificado de firma de código instalado para el usuario actual. Si se indica, se firman todos los
+    ejecutables; el programa, antes de meterlo en el instalador. El desinstalador que genera Inno Setup no se firma.
 .EXAMPLE
     .\empaquetar.ps1
 .EXAMPLE
@@ -11,18 +15,26 @@
 #>
 param(
     [ValidateSet('x64', 'x86', 'arm64')][string[]]$Arquitecturas = @('x64', 'x86', 'arm64'),
-    [string]$Iscc
+    [string]$Iscc,
+    [string]$Certificado,
+    [string]$SelloDeTiempo = 'http://timestamp.digicert.com'
 )
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $publish = Join-Path $PSScriptRoot 'publish'
-$project = Join-Path $PSScriptRoot 'src\MetadataManager\MetadataManager.csproj'
+# Tipo de archivo publicado y proyecto del que sale.
+$projects = [ordered]@{ portable = 'MetadataManager'; cli = 'MetadataManager.Cli' }
 $script = Join-Path $PSScriptRoot 'instalador\MetadataManager.iss'
 
 $props = [xml](Get-Content (Join-Path $PSScriptRoot 'Directory.Build.props') -Raw -Encoding UTF8)
 $version = $props.SelectSingleNode('//Version').InnerText
-$output = Join-Path $publish "v$version"
+$output = Join-Path $publish $version
+
+function Get-Target([string]$Kind, [string]$Arch) {
+    $file = if ($Kind -eq 'cli') { "metadatamanager-cli-$version-win-$Arch.exe" } else { "MetadataManager-$version-win-$Arch-$Kind.exe" }
+    return Join-Path $output $file
+}
 
 function Get-InnoSetup {
     $folder = Join-Path $publish 'herramientas\innosetup-7.1.1'
@@ -61,37 +73,60 @@ function Invoke-Parallel([object[]]$Commands) {
     }
 }
 
+# Con sello de tiempo, la firma sigue valiendo cuando caduque el certificado.
+function Add-Signature([string[]]$Files) {
+    if (-not $certificate) { return }
+    foreach ($file in $Files) {
+        $signature = Set-AuthenticodeSignature $file -Certificate $certificate -HashAlgorithm SHA256 -TimestampServer $SelloDeTiempo
+        if ($signature.Status -ne 'Valid') { throw "No se pudo firmar $(Split-Path $file -Leaf): $($signature.StatusMessage)" }
+    }
+}
+
+$certificate = $null
+if ($Certificado) {
+    $certificate = Get-Item "Cert:\CurrentUser\My\$Certificado" -ErrorAction SilentlyContinue
+    if (-not $certificate) { throw "No hay ningún certificado con la huella $Certificado." }
+}
+
 if (-not $Iscc) { $Iscc = Get-InnoSetup }
 
 # Cada arquitectura compila en su propia carpeta para poder hacerlo a la vez.
 $work = Join-Path ([IO.Path]::GetTempPath()) "MetadataManager-$([guid]::NewGuid().ToString('N'))"
 New-Item -ItemType Directory -Force $work | Out-Null
-if (Test-Path $output) { Remove-Item "$output\MetadataManager-v*.exe", "$output\SHA256SUMS" -ErrorAction SilentlyContinue }
+if (Test-Path $output) { Remove-Item "$output\MetadataManager-*.exe", "$output\SHA256SUMS" -ErrorAction SilentlyContinue }
 New-Item -ItemType Directory -Force $output | Out-Null
 
 try {
-    Write-Host "== Portables v$version" -ForegroundColor Cyan
-    Invoke-Parallel ($Arquitecturas | ForEach-Object {
-        @{
-            Name = "publicar-$_"; File = 'dotnet'
-            Arguments = "publish `"$project`" -c Release -r win-$_ -p:PublishSingleFile=true --artifacts-path `"$work\$_`" -o `"$work\$_\salida`" --nologo -nodeReuse:false"
-        }
-    })
+    foreach ($suffix in $projects.Keys) {
+        $name = $projects[$suffix]
+        $project = Join-Path $PSScriptRoot "src\$name\$name.csproj"
+        Write-Host "== $name $version" -ForegroundColor Cyan
+        Invoke-Parallel ($Arquitecturas | ForEach-Object {
+            @{
+                Name = "$suffix-$_"; File = 'dotnet'
+                Arguments = "publish `"$project`" -c Release -r win-$_ -p:PublishSingleFile=true --artifacts-path `"$work\$suffix-$_`" -o `"$work\$suffix-$_\salida`" --nologo -nodeReuse:false"
+            }
+        })
 
-    foreach ($arch in $Arquitecturas) {
-        Copy-Item "$work\$arch\salida\MetadataManager.exe" (Join-Path $output "MetadataManager-v$version-win-$arch-portable.exe")
+        foreach ($arch in $Arquitecturas) {
+            $target = Get-Target $suffix $arch
+            Copy-Item "$work\$suffix-$arch\salida\$name.exe" $target
+            Add-Signature $target
+        }
     }
 
     Write-Host '== Instaladores' -ForegroundColor Cyan
     Invoke-Parallel ($Arquitecturas | ForEach-Object {
-        $portable = Join-Path $output "MetadataManager-v$version-win-$_-portable.exe"
+        $portable = Get-Target 'portable' $_
         @{
             Name = "instalador-$_"; File = $Iscc
             Arguments = "/Q /DAppVersion=$version /DArch=$_ `"/DSourceExe=$portable`" `"/O$output`" `"$script`""
         }
     })
 
-    $lines = Get-ChildItem $output -Filter 'MetadataManager-v*.exe' | Sort-Object Name | ForEach-Object {
+    Add-Signature ($Arquitecturas | ForEach-Object { Get-Target 'setup' $_ })
+
+    $lines = Get-ChildItem $output -Filter 'MetadataManager-*.exe' | Sort-Object Name | ForEach-Object {
         "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)"
     }
     [IO.File]::WriteAllText((Join-Path $output 'SHA256SUMS'), ($lines -join "`n") + "`n")

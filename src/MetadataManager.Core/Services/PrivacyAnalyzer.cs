@@ -137,7 +137,11 @@ namespace MetadataManager.Services
                 return null;
             }
 
-            return ClassifyTag(Normalize(entry.Name));
+            string name = entry.Name;
+
+            // «Location [2]»: la misma etiqueta repetida en otra pista del vídeo.
+            if (entry.Category == CoreStrings.CategoryMedia && name.IndexOf(" [", StringComparison.Ordinal) is > 0 and int repeated) name = name[..repeated];
+            return ClassifyTag(Normalize(name));
         }
 
         /// <summary>Tipo de dato de una etiqueta por su nombre sin prefijo, o null si no es delicada.</summary>
@@ -155,8 +159,12 @@ namespace MetadataManager.Services
         public static PrivacyRisk? Assess(string path, System.Threading.CancellationToken cancellationToken = default)
         {
             var entries = MetadataService.Read(path, cancellationToken);
-            return entries.Any(entry => entry.Category == CoreStrings.CategoryPrivacy) ? OverallRisk(Analyze(entries)) : null;
+            return IsAssessed(entries) ? OverallRisk(Analyze(entries)) : null;
         }
+
+        /// <summary>False si el formato no permite leer metadatos: no hallar nada no significa que esté limpio.</summary>
+        public static bool IsAssessed(IEnumerable<MetadataEntry> entries) =>
+            entries.Any(entry => entry.Category == CoreStrings.CategoryPrivacy);
 
         /// <summary>«dc:creator[1]» pasa a «creator»; los calificadores como el idioma se descartan.</summary>
         private static string Normalize(string name)
@@ -183,13 +191,13 @@ namespace MetadataManager.Services
             }
 
             Add(PrivacyKind.Location,
-                "GPS Latitude", "GPS Longitude", "GPS Location", "Latitude", "Longitude",
+                "GPS Latitude", "GPS Longitude", "GPS Location", "GPS Track", "Latitude", "Longitude",
                 "GPSLatitude", "GPSLongitude", "City", "Sub-location", "Province/State",
                 "Country/Primary Location Name", "Location", "State", "Country",
                 "CountryCode", "LocationCreated", "LocationShown");
 
             Add(PrivacyKind.Person,
-                "Artist", "Windows XP Author", "Camera Owner Name", "Copyright", "Author",
+                "Artist", "Album Artist", "Composer", "Windows XP Author", "Camera Owner Name", "Copyright", "Author",
                 "By-line", "Contact", "Credit", "Copyright Notice", "Caption Writer/Editor",
                 "creator", "rights", "OwnerName", "CaptionWriter",
                 "CreatorContactInfo", "AuthorsPosition", "Source", "Headline Writer");
@@ -204,7 +212,7 @@ namespace MetadataManager.Services
                 "description", "subject", "UserComment", "title", "Headline", "Special Instructions", "Object Name");
 
             Add(PrivacyKind.Device, "Make", "Model", "Lens Model", "Lens Make");
-            Add(PrivacyKind.Software, "Software", "CreatorTool", "softwareAgent");
+            Add(PrivacyKind.Software, "Software", "Android Version", "CreatorTool", "softwareAgent");
             Add(PrivacyKind.Date, "Date/Time", "Date/Time Original", "Date/Time Digitized", "CreateDate", "ModifyDate", "DateCreated",
                 "MetadataDate", "DateTimeOriginal", "DateTimeDigitized", "Date Created", "Time Created", "when");
 

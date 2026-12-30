@@ -60,7 +60,7 @@ jobs:
       - name: Generar portables e instaladores
         run: |
           ./empaquetar.ps1
-          Move-Item publish/v* paquetes
+          Move-Item publish/[0-9]* paquetes
 
       # Para probar la actualización hace falta el instalador anterior. La 2.1.0 no tenía:
       # en ese caso se crea uno con su ejecutable publicado.

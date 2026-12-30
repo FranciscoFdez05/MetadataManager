@@ -38,6 +38,10 @@ namespace MetadataManager
                 _ => 0
             };
 
+            comboTheme.Items.AddRange(new object[] { Strings.OptionsThemeAuto, Strings.OptionsThemeLight, Strings.OptionsThemeDark });
+            comboTheme.SelectedIndex = (int)Settings.Theme;
+            checkUpdates.Checked = Settings.CheckUpdates;
+
             radioOverwrite.Checked = Settings.OutputMode == CleanOutputMode.Overwrite;
             radioBackup.Checked = Settings.OutputMode == CleanOutputMode.Backup;
             radioCopy.Checked = Settings.OutputMode == CleanOutputMode.Copy;
@@ -72,6 +76,11 @@ namespace MetadataManager
             labelLanguage.Text = Strings.OptionsLanguage;
             checkShowThumbnail.Text = Strings.OptionsShowThumbnail;
             checkExplorerMenu.Text = Strings.OptionsExplorerMenu;
+            labelTheme.Text = Strings.OptionsTheme;
+            checkUpdates.Text = Strings.OptionsCheckUpdates;
+            textBoxDate.AccessibleName = Strings.OptionsDate;
+            comboLanguage.AccessibleName = Strings.OptionsLanguage;
+            comboTheme.AccessibleName = Strings.OptionsTheme;
             labelRestart.Text = Strings.OptionsRestart;
             buttonAccept.Text = Strings.ButtonAccept;
             buttonCancel.Text = Strings.ButtonCancel;
@@ -102,6 +111,9 @@ namespace MetadataManager
             Settings.UseExifTool = checkUseExifTool.Checked;
             Settings.ShowThumbnail = checkShowThumbnail.Checked;
 
+            Settings.Theme = (AppTheme)comboTheme.SelectedIndex;
+            Settings.CheckUpdates = checkUpdates.Checked;
+
             ApplyExplorerMenu();
 
             Settings.Language = comboLanguage.SelectedIndex switch
@@ -119,7 +131,7 @@ namespace MetadataManager
 
             try
             {
-                if (checkExplorerMenu.Checked) _explorerMenu.Register(Application.ExecutablePath);
+                if (checkExplorerMenu.Checked) _explorerMenu.Register(Application.ExecutablePath, Settings.Profiles);
                 else _explorerMenu.Unregister();
             }
             catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or System.IO.IOException)

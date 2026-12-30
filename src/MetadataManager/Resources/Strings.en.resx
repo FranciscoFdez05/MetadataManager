@@ -288,7 +288,7 @@ Continue?</value>
     <value>Also normalise file system dates</value>
   </data>
   <data name="OptionsRestart" xml:space="preserve">
-    <value>The language change will take effect when the application restarts.</value>
+    <value>Language and theme changes apply after restarting the application.</value>
   </data>
   <data name="OptionsShowThumbnail" xml:space="preserve">
     <value>Show file preview</value>
@@ -690,6 +690,98 @@ Do you want to open the download page? Once downloaded, connect it from Tools �
     <value>Clean metadata</value>
   </data>
   <data name="OptionsExplorerMenu" xml:space="preserve">
-    <value>Add “Clean metadata” to the Explorer menu</value>
+    <value>Add "Clean metadata" and the profiles to the Explorer menu</value>
+  </data>
+  <data name="LabelProfile" xml:space="preserve">
+    <value>Profile:</value>
+  </data>
+  <data name="ButtonSaveProfile" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="ButtonDeleteProfile" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="MenuCleanProfile" xml:space="preserve">
+    <value>Clean with &amp;profile</value>
+  </data>
+  <data name="ExplorerProfilesVerb" xml:space="preserve">
+    <value>Clean with profile</value>
+  </data>
+  <data name="MsgProfileMissing" xml:space="preserve">
+    <value>The profile "{0}" no longer exists. No file has been modified.</value>
+  </data>
+  <data name="MenuCheckUpdates" xml:space="preserve">
+    <value>&amp;Check for updates...</value>
+  </data>
+  <data name="TitleUpdates" xml:space="preserve">
+    <value>Updates</value>
+  </data>
+  <data name="UpdateNone" xml:space="preserve">
+    <value>You have the latest version ({0}).</value>
+  </data>
+  <data name="UpdateUnknown" xml:space="preserve">
+    <value>The latest version could not be determined.</value>
+  </data>
+  <data name="UpdateAvailableQuestion" xml:space="preserve">
+    <value>A new version is available: {0}. You have {1}.
+
+Open the download page?</value>
+  </data>
+  <data name="UpdateFailed" xml:space="preserve">
+    <value>GitHub could not be reached</value>
+  </data>
+  <data name="StatusUpdateAvailable" xml:space="preserve">
+    <value>New version: {0}</value>
+  </data>
+  <data name="OptionsTheme" xml:space="preserve">
+    <value>Theme:</value>
+  </data>
+  <data name="OptionsThemeAuto" xml:space="preserve">
+    <value>Same as Windows</value>
+  </data>
+  <data name="OptionsThemeLight" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="OptionsThemeDark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="OptionsCheckUpdates" xml:space="preserve">
+    <value>Notify me of new versions (checks GitHub once a day)</value>
+  </data>
+  <data name="AccessibleFileList" xml:space="preserve">
+    <value>Files</value>
+  </data>
+  <data name="AccessibleMetadata" xml:space="preserve">
+    <value>Metadata of the selected file</value>
+  </data>
+  <data name="AccessiblePreview" xml:space="preserve">
+    <value>Preview</value>
+  </data>
+  <data name="AccessibleFilter" xml:space="preserve">
+    <value>Filter properties</value>
+  </data>
+  <data name="AccessibleRiskFilter" xml:space="preserve">
+    <value>Filter by risk</value>
+  </data>
+  <data name="AccessibleProgress" xml:space="preserve">
+    <value>Progress</value>
+  </data>
+  <data name="AccessibleResults" xml:space="preserve">
+    <value>Result of each file</value>
+  </data>
+  <data name="AccessibleChanges" xml:space="preserve">
+    <value>Metadata changes</value>
+  </data>
+  <data name="AccessiblePlan" xml:space="preserve">
+    <value>New names</value>
+  </data>
+  <data name="AccessibleCategory" xml:space="preserve">
+    <value>{0}, {1} properties, {2}</value>
+  </data>
+  <data name="AccessibleCollapsed" xml:space="preserve">
+    <value>collapsed</value>
+  </data>
+  <data name="AccessibleExpanded" xml:space="preserve">
+    <value>expanded</value>
   </data>
 </root>

@@ -27,7 +27,7 @@ namespace MetadataManager
             foreach (var (name, tag) in QuickEditFields.ForBatch())
             {
                 var check = new CheckBox { Text = name, AutoSize = true, Anchor = AnchorStyles.Left };
-                var text = new TextBox { Name = "text" + tag, Width = LogicalToDeviceUnits(340) };
+                var text = new TextBox { Name = "text" + tag, AccessibleName = name, Width = LogicalToDeviceUnits(340) };
 
                 // Escribir en un campo equivale a querer cambiarlo.
                 text.TextChanged += (_, _) =>

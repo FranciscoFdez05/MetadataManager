@@ -7,12 +7,13 @@ namespace MetadataManager
     internal sealed class RenameForm : Form
     {
         private readonly IReadOnlyList<RenameSource> _sources;
-        private readonly TextBox _pattern = new() { Name = "textBoxPattern", Dock = DockStyle.Fill };
+        private readonly TextBox _pattern = new() { Name = "textBoxPattern", AccessibleName = Strings.RenamePattern, Dock = DockStyle.Fill };
         private readonly Button _accept = new() { Name = "buttonRename", AutoSize = true, DialogResult = DialogResult.OK };
         private readonly System.Windows.Forms.Timer _delay = new() { Interval = 200 };
         private readonly ListView _list = new()
         {
             Name = "listViewPlan",
+            AccessibleName = Strings.AccessiblePlan,
             Dock = DockStyle.Fill,
             View = View.Details,
             FullRowSelect = true,

@@ -27,6 +27,9 @@ namespace MetadataManager
             groupInterface = new GroupBox();
             labelLanguage = new Label();
             comboLanguage = new ComboBox();
+            labelTheme = new Label();
+            comboTheme = new ComboBox();
+            checkUpdates = new CheckBox();
             checkShowThumbnail = new CheckBox();
             checkExplorerMenu = new CheckBox();
             labelRestart = new Label();
@@ -143,12 +146,15 @@ namespace MetadataManager
             //
             groupInterface.Controls.Add(labelLanguage);
             groupInterface.Controls.Add(comboLanguage);
+            groupInterface.Controls.Add(labelTheme);
+            groupInterface.Controls.Add(comboTheme);
             groupInterface.Controls.Add(checkShowThumbnail);
             groupInterface.Controls.Add(checkExplorerMenu);
+            groupInterface.Controls.Add(checkUpdates);
             groupInterface.Controls.Add(labelRestart);
             groupInterface.Location = new Point(12, 272);
             groupInterface.Name = "groupInterface";
-            groupInterface.Size = new Size(456, 146);
+            groupInterface.Size = new Size(456, 204);
             groupInterface.TabIndex = 1;
             groupInterface.TabStop = false;
             groupInterface.Text = "Interfaz";
@@ -170,23 +176,50 @@ namespace MetadataManager
             comboLanguage.Size = new Size(250, 23);
             comboLanguage.TabIndex = 1;
             //
+            // labelTheme
+            //
+            labelTheme.AutoSize = true;
+            labelTheme.Location = new Point(16, 64);
+            labelTheme.Name = "labelTheme";
+            labelTheme.Size = new Size(40, 15);
+            labelTheme.TabIndex = 2;
+            labelTheme.Text = "Tema:";
+            //
+            // comboTheme
+            //
+            comboTheme.DropDownStyle = ComboBoxStyle.DropDownList;
+            comboTheme.Location = new Point(180, 61);
+            comboTheme.Name = "comboTheme";
+            comboTheme.Size = new Size(250, 23);
+            comboTheme.TabIndex = 3;
+            //
+            // checkUpdates
+            //
+            checkUpdates.AutoSize = true;
+            checkUpdates.Location = new Point(19, 144);
+            checkUpdates.Name = "checkUpdates";
+            checkUpdates.Size = new Size(320, 19);
+            checkUpdates.TabIndex = 6;
+            checkUpdates.Text = "Avisar de versiones nuevas";
+            checkUpdates.UseVisualStyleBackColor = true;
+            //
             // checkShowThumbnail
             //
             checkShowThumbnail.AutoSize = true;
-            checkShowThumbnail.Location = new Point(19, 62);
+            checkShowThumbnail.Location = new Point(19, 96);
             checkShowThumbnail.Name = "checkShowThumbnail";
             checkShowThumbnail.Size = new Size(240, 19);
-            checkShowThumbnail.TabIndex = 2;
+            checkShowThumbnail.TabIndex = 4;
             checkShowThumbnail.Text = "Mostrar la vista previa de la imagen";
             checkShowThumbnail.UseVisualStyleBackColor = true;
             //
             // checkExplorerMenu
             //
             checkExplorerMenu.AutoSize = true;
-            checkExplorerMenu.Location = new Point(19, 86);
+            checkExplorerMenu.Location = new Point(19, 120);
             checkExplorerMenu.Name = "checkExplorerMenu";
             checkExplorerMenu.Size = new Size(320, 19);
-            checkExplorerMenu.TabIndex = 3;
+            checkExplorerMenu.TabIndex = 5;
             checkExplorerMenu.Text = "Añadir «Limpiar metadatos» al menú del Explorador";
             checkExplorerMenu.UseVisualStyleBackColor = true;
             //
@@ -194,16 +227,16 @@ namespace MetadataManager
             //
             labelRestart.AutoSize = true;
             labelRestart.ForeColor = SystemColors.GrayText;
-            labelRestart.Location = new Point(16, 116);
+            labelRestart.Location = new Point(16, 174);
             labelRestart.Name = "labelRestart";
             labelRestart.Size = new Size(380, 15);
-            labelRestart.TabIndex = 4;
+            labelRestart.TabIndex = 7;
             labelRestart.Text = "El cambio de idioma se aplicará al reiniciar la aplicación.";
             //
             // buttonAccept
             //
             buttonAccept.DialogResult = DialogResult.OK;
-            buttonAccept.Location = new Point(292, 430);
+            buttonAccept.Location = new Point(292, 488);
             buttonAccept.Name = "buttonAccept";
             buttonAccept.Size = new Size(85, 28);
             buttonAccept.TabIndex = 2;
@@ -214,7 +247,7 @@ namespace MetadataManager
             // buttonCancel
             //
             buttonCancel.DialogResult = DialogResult.Cancel;
-            buttonCancel.Location = new Point(383, 430);
+            buttonCancel.Location = new Point(383, 488);
             buttonCancel.Name = "buttonCancel";
             buttonCancel.Size = new Size(85, 28);
             buttonCancel.TabIndex = 3;
@@ -227,7 +260,7 @@ namespace MetadataManager
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             CancelButton = buttonCancel;
-            ClientSize = new Size(480, 470);
+            ClientSize = new Size(480, 528);
             Controls.Add(buttonCancel);
             Controls.Add(buttonAccept);
             Controls.Add(groupInterface);
@@ -261,6 +294,9 @@ namespace MetadataManager
         private GroupBox groupInterface;
         private Label labelLanguage;
         private ComboBox comboLanguage;
+        private Label labelTheme;
+        private ComboBox comboTheme;
+        private CheckBox checkUpdates;
         private CheckBox checkShowThumbnail;
         private CheckBox checkExplorerMenu;
         private Label labelRestart;

@@ -502,4 +502,22 @@
   <data name="CleanSelectiveUnsupported" xml:space="preserve">
     <value>La limpieza selectiva de este formato necesita ExifTool: el archivo no se ha modificado.</value>
   </data>
+  <data name="CleanContainerDone" xml:space="preserve">
+    <value>Metadatos eliminados sin recomprimir.</value>
+  </data>
+  <data name="CleanContainerKeptTrack" xml:space="preserve">
+    <value>Metadatos eliminados sin recomprimir. Se conserva una pista de texto o de datos: suelen ser subtítulos, pero algunos drones guardan ahí la ubicación.</value>
+  </data>
+  <data name="CleanContainerInvalid" xml:space="preserve">
+    <value>La estructura del archivo no se reconoce: su contenido no se ha modificado.</value>
+  </data>
+  <data name="ProfileLocation" xml:space="preserve">
+    <value>Solo ubicación</value>
+  </data>
+  <data name="ProfileSharing" xml:space="preserve">
+    <value>Para redes sociales</value>
+  </data>
+  <data name="CategoryMedia" xml:space="preserve">
+    <value>Etiquetas multimedia</value>
+  </data>
 </root>

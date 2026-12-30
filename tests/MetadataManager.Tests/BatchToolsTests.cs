@@ -51,20 +51,34 @@ public class BatchToolsTests
 
         try
         {
-            menu.RepairIfMoved(@"C:\nuevo\app.exe");
+            menu.Repair(@"C:\nuevo\app.exe", CleanProfile.Defaults);
             Assert.False(menu.IsRegistered);
 
-            menu.Register(@"C:\no-existe\app.exe");
+            menu.Register(@"C:\no-existe\app.exe", Array.Empty<CleanProfile>());
             Assert.True(menu.IsRegistered);
 
-            menu.RepairIfMoved(@"C:\nuevo\app.exe");
+            menu.Repair(@"C:\nuevo\app.exe", CleanProfile.Defaults);
             using (var command = Registry.CurrentUser.OpenSubKey(parent + @"\entrada\command"))
             {
                 Assert.Equal("\"C:\\nuevo\\app.exe\" --limpiar \"%1\"", command!.GetValue(null));
             }
 
+            // El submenú lleva un elemento por perfil, y se rehace cuando cambian.
+            using (var command = Registry.CurrentUser.OpenSubKey(parent + @"\entrada.Perfiles\shell\001\command"))
+            {
+                Assert.Equal("\"C:\\nuevo\\app.exe\" --limpiar-perfil \"Para redes sociales\" \"%1\"", command!.GetValue(null));
+            }
+
+            menu.UpdateProfiles(CleanProfile.Defaults.Take(1).ToList());
+            using (var items = Registry.CurrentUser.OpenSubKey(parent + @"\entrada.Perfiles\shell")) Assert.Equal(new[] { "000" }, items!.GetSubKeyNames());
+
             menu.Unregister();
             Assert.False(menu.IsRegistered);
+            Assert.Null(Registry.CurrentUser.OpenSubKey(parent + @"\entrada.Perfiles"));
+
+            // Con el menú desactivado, cambiar los perfiles no lo activa.
+            menu.UpdateProfiles(CleanProfile.Defaults);
+            Assert.Null(Registry.CurrentUser.OpenSubKey(parent + @"\entrada.Perfiles"));
         }
         finally
         {

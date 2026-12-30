@@ -110,6 +110,16 @@ namespace MetadataManager.Services
         public static Task<CleanResult> CleanAsync(string path, bool preferExifTool, CancellationToken cancellationToken = default) =>
             CleanAsync(path, new CleanOptions { UseExifTool = preferExifTool }, cancellationToken);
 
+        /// <summary>Indica si se sabe borrar los metadatos del formato, y no solo cambiar sus fechas.</summary>
+        public static bool Supports(string path, bool useExifTool) =>
+            BmffCleaner.CanClean(path) || IsDocument(path) ||
+            (FileTypes.IsImage(path) && Path.GetExtension(path).ToLowerInvariant() is not (".heic" or ".heif")) ||
+            (useExifTool && ExifTool.IsAvailable && ExifWritableTags.SupportsWriting(path));
+
+        /// <summary>Indica si el nombre es el de una copia creada por <see cref="CleanOutputMode.Copy"/>: «foto_limpio.jpg» o «foto_limpio (2).jpg».</summary>
+        public static bool IsCleanCopy(string path) =>
+            System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileNameWithoutExtension(path), @"_(limpio|clean)( \(\d+\))?$");
+
         /// <summary>
         /// Aplica el modo de salida elegido y devuelve el archivo sobre el que hay que trabajar
         /// junto a la copia de seguridad creada, si la hay.
@@ -170,6 +180,11 @@ namespace MetadataManager.Services
                 // ExifTool no escribe en Office, y en los PDF añade los cambios al final: los metadatos
                 // borrados siguen dentro del archivo y se pueden recuperar.
                 result = document;
+            }
+            else if (BmffCleaner.CanClean(path) && await CleanWithoutExifToolAsync(path, options, cancellationToken).ConfigureAwait(false) is { Scope: CleanScope.Complete or CleanScope.Partial } media)
+            {
+                // ExifTool deja en estos formatos las fechas de cada pista y las pistas con datos de GPS.
+                result = media;
             }
             else if (options.UseExifTool && ExifTool.Locate() is string exifTool)
             {
@@ -314,7 +329,11 @@ namespace MetadataManager.Services
 
                 CleanResult result;
 
-                if (FileTypes.IsImage(path))
+                if (BmffCleaner.CanClean(path))
+                {
+                    result = CleanContainer(path, options, cancellationToken);
+                }
+                else if (FileTypes.IsImage(path))
                 {
                     result = CleanImage(path, extension, options);
                 }
@@ -342,6 +361,20 @@ namespace MetadataManager.Services
             catch (Exception ex)
             {
                 return Result(path, CleanScope.Failed, ex.Message);
+            }
+        }
+
+        private static CleanResult CleanContainer(string path, CleanOptions options, CancellationToken cancellationToken)
+        {
+            try
+            {
+                return BmffCleaner.Clean(path, options.StandardDate, cancellationToken)
+                    ? Result(path, CleanScope.Partial, CoreStrings.CleanContainerKeptTrack)
+                    : Result(path, CleanScope.Complete, CoreStrings.CleanContainerDone);
+            }
+            catch (Exception ex) when (ex is InvalidDataException or EndOfStreamException or OverflowException or ArgumentException)
+            {
+                return Result(path, CleanScope.TimestampsOnly, CoreStrings.CleanContainerInvalid);
             }
         }
 

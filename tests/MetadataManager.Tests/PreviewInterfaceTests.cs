@@ -198,6 +198,120 @@ public class PreviewInterfaceTests
         });
     }
 
+    [Fact]
+    public void Profiles_are_saved_loaded_and_deleted_in_the_dialog()
+    {
+        RunInterface(() =>
+        {
+            using var dialog = new SelectiveCleanForm(CleanProfile.Defaults);
+            ShowOffScreen(dialog);
+            var name = Find<ComboBox>(dialog, "comboProfile");
+            var save = Find<Button>(dialog, "buttonSaveProfile");
+            Assert.False(save.Enabled);
+
+            name.SelectedIndex = 1;
+            Assert.True(dialog.Kinds.SetEquals(CleanProfile.Defaults[1].Kinds));
+            Assert.False(save.Enabled);   // ya está guardado así
+
+            name.Text = "Mío";
+            Find<CheckBox>(dialog, "checkDate").Checked = true;
+            save.PerformClick();
+            Assert.True(dialog.ProfilesChanged);
+            Assert.Contains(PrivacyKind.Date, dialog.Profiles.Single(profile => profile.Name == "Mío").Kinds);
+            Assert.Equal("Mío", name.Text);
+
+            Find<Button>(dialog, "buttonDeleteProfile").PerformClick();
+            Assert.Equal(2, dialog.Profiles.Count);
+        });
+    }
+
+    [Fact]
+    public void A_new_version_is_announced_only_if_the_user_asked_for_it()
+    {
+        RunInterface(() =>
+        {
+            foreach (bool enabled in new[] { false, true })
+            {
+                int calls = 0;
+                using var form = new MainForm(new AppSettings { UseExifTool = false, CheckUpdates = enabled }, Array.Empty<string>())
+                {
+                    LatestVersionSource = _ => { calls++; return Task.FromResult<Version?>(new Version(99, 0, 0)); }
+                };
+                ShowOffScreen(form);
+                Application.DoEvents();
+
+                var notice = form.Controls.OfType<StatusStrip>().Single().Items["statusUpdate"]!;
+                Assert.Equal(enabled ? 1 : 0, calls);
+                Assert.Equal(enabled, notice.Available);
+                if (enabled) Assert.EndsWith(" 99.0.0", notice.Text);
+            }
+        });
+    }
+
+    [Fact]
+    public void Categories_can_be_collapsed_with_the_keyboard()
+    {
+        using var workspace = new TempWorkspace();
+        string path = workspace.CreateText("nota.txt", "a");
+
+        RunInterface(() =>
+        {
+            using var form = OpenMainForm(path);
+            var grid = Find<DataGridView>(form, "dataGridViewMetadata");
+            WaitUntil(() => grid.Rows.Cast<DataGridViewRow>().Any(row => Equals(row.Cells[1].Value, "nota.txt")));
+            int rows = grid.Rows.Count;
+
+            grid.CurrentCell = grid.Rows[0].Cells[0];
+            Assert.EndsWith("expandida", grid.Rows[0].Cells[0].AccessibilityObject.Name);
+            Press(grid, Keys.Left);
+            Assert.True(grid.Rows.Count < rows);
+            Assert.Equal(0, grid.CurrentCell!.RowIndex);
+            Assert.EndsWith("contraída", grid.Rows[0].Cells[0].AccessibilityObject.Name);
+
+            Press(grid, Keys.Enter);
+            Assert.Equal(rows, grid.Rows.Count);
+        });
+    }
+
+    [Fact]
+    public void Every_control_has_a_name_for_screen_readers()
+    {
+        using var workspace = new TempWorkspace();
+        string path = workspace.CreateText("nota.txt", "a");
+        var result = new CleanResult(path, path, null, CleanScope.Complete, "ok");
+
+        RunInterface(() =>
+        {
+            var forms = new Form[]
+            {
+                new MainForm(new AppSettings { UseExifTool = false }, Array.Empty<string>()), new OptionsForm(new AppSettings()),
+                new SelectiveCleanForm(), new BatchEditForm(1), new ShiftDatesForm(1, new DateTime(2024, 1, 1)),
+                new RenameForm(BatchRenamer.Read(new[] { path }), "{nombre}"), new CleanResultForm(new[] { result }), new LicensesForm()
+            };
+
+            foreach (var form in forms)
+            {
+                using (form)
+                {
+                    ShowOffScreen(form);
+
+                    foreach (var control in Descendants(form).Where(control => control is ListView or DataGridView or TextBoxBase or ComboBox or NumericUpDown or ButtonBase or PictureBox))
+                    {
+                        // Las piezas internas de un campo numérico o de la barra heredan el nombre de su dueño.
+                        if (control.Parent is NumericUpDown) continue;
+                        string? name = control.Parent is ToolStrip strip
+                            ? strip.Items.OfType<ToolStripControlHost>().Single(host => host.Control == control).AccessibilityObject.Name
+                            : control.AccessibilityObject.Name;
+                        Assert.False(string.IsNullOrWhiteSpace(name), $"{form.GetType().Name}: {control.GetType().Name} «{control.Name}» sin nombre accesible");
+                    }
+                }
+            }
+        });
+    }
+
+    private static IEnumerable<Control> Descendants(Control parent) =>
+        parent.Controls.Cast<Control>().SelectMany(child => Descendants(child).Prepend(child));
+
     private static string CreateLandscape(TempWorkspace workspace, string name)
     {
         string path = workspace.Combine(name);

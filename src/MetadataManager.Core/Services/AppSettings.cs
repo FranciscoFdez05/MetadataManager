@@ -21,11 +21,40 @@ namespace MetadataManager.Services
         Copy
     }
 
+    /// <summary>Colores de la interfaz.</summary>
+    public enum AppTheme
+    {
+        /// <summary>El que tenga elegido Windows para las aplicaciones.</summary>
+        Auto,
+        Light,
+        Dark
+    }
+
     /// <summary>Preferencias persistentes de la aplicación.</summary>
     public sealed class AppSettings
     {
         /// <summary>"auto", "es" o "en".</summary>
         public string Language { get; set; } = "auto";
+
+        public AppTheme Theme { get; set; } = AppTheme.Auto;
+
+        /// <summary>Consulta en GitHub una vez al día si hay una versión nueva. Solo si el usuario lo activa.</summary>
+        public bool CheckUpdates { get; set; }
+
+        /// <summary>Día de la última consulta automática, en formato yyyy-MM-dd.</summary>
+        public string? LastUpdateCheck { get; set; }
+
+        private IReadOnlyList<CleanProfile>? _profiles;
+
+        /// <summary>Perfiles de limpieza. Mientras no se cambien son los de partida, en el idioma activo.</summary>
+        [JsonIgnore]
+        public IReadOnlyList<CleanProfile> Profiles
+        {
+            get => _profiles ?? CleanProfile.Defaults;
+            set => _profiles = value;
+        }
+
+        internal bool HasOwnProfiles => _profiles is not null;
 
         /// <summary>Fecha que se aplica a los archivos limpiados, en formato yyyy-MM-dd HH:mm:ss.</summary>
         public string NormalizationDate { get; set; } = "2000-01-01 00:00:00";
@@ -99,6 +128,9 @@ namespace MetadataManager.Services
 
             text.AppendLine("[General]");
             text.AppendLine($"Language={settings.Language}");
+            text.AppendLine($"Theme={settings.Theme}");
+            text.AppendLine($"CheckUpdates={Bool(settings.CheckUpdates)}");
+            text.AppendLine($"LastUpdateCheck={settings.LastUpdateCheck}");
             text.AppendLine($"ShowThumbnail={Bool(settings.ShowThumbnail)}");
             text.AppendLine($"LastFolder={settings.LastFolder}");
             text.AppendLine($"RenamePattern={settings.RenamePattern}");
@@ -110,6 +142,14 @@ namespace MetadataManager.Services
             text.AppendLine($"PreserveOrientation={Bool(settings.PreserveOrientation)}");
             text.AppendLine($"ResetFileDates={Bool(settings.ResetFileDates)}");
             text.AppendLine();
+
+            if (settings.HasOwnProfiles)
+            {
+                text.AppendLine("[Perfiles]");
+                text.AppendLine($"ProfileCount={settings.Profiles.Count.ToString(CultureInfo.InvariantCulture)}");
+                for (int i = 0; i < settings.Profiles.Count; i++) text.AppendLine(CultureInfo.InvariantCulture, $"Profile{i + 1}={settings.Profiles[i].Serialize()}");
+                text.AppendLine();
+            }
 
             text.AppendLine("[ExifTool]");
             text.AppendLine($"UseExifTool={Bool(settings.UseExifTool)}");
@@ -135,6 +175,16 @@ namespace MetadataManager.Services
             {
                 settings.Language = language;
             }
+
+            if (values.TryGetValue("Theme", out string? theme)
+                && Enum.TryParse(theme, ignoreCase: true, out AppTheme parsedTheme) && Enum.IsDefined(parsedTheme))
+            {
+                settings.Theme = parsedTheme;
+            }
+
+            settings.CheckUpdates = ReadBool(values, "CheckUpdates", settings.CheckUpdates);
+            settings.LastUpdateCheck = ReadPath(values, "LastUpdateCheck");
+            ReadProfiles(values, settings);
 
             settings.ShowThumbnail = ReadBool(values, "ShowThumbnail", settings.ShowThumbnail);
             settings.LastFolder = ReadPath(values, "LastFolder");
@@ -163,6 +213,26 @@ namespace MetadataManager.Services
             settings.SplitterDistance = ReadInt(values, "SplitterDistance", settings.SplitterDistance);
 
             return settings;
+        }
+
+        private static void ReadProfiles(IReadOnlyDictionary<string, string> values, AppSettings settings)
+        {
+            int count = ReadInt(values, "ProfileCount", -1);
+            if (count is < 0 or > 1000) return;
+
+            var profiles = new List<CleanProfile>();
+
+            for (int i = 1; i <= count; i++)
+            {
+                if (values.TryGetValue("Profile" + i.ToString(CultureInfo.InvariantCulture), out string? text)
+                    && CleanProfile.Parse(text) is CleanProfile profile
+                    && CleanProfile.Find(profiles, profile.Name) is null)
+                {
+                    profiles.Add(profile);
+                }
+            }
+
+            settings.Profiles = profiles;
         }
 
         /// <summary>

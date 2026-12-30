@@ -26,6 +26,7 @@ namespace MetadataManager
             var amounts = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
             foreach (var (number, unit) in new[] { (_days, Strings.UnitDays), (_hours, Strings.UnitHours), (_minutes, Strings.UnitMinutes) })
             {
+                number.AccessibleName = unit;
                 amounts.Controls.Add(number);
                 amounts.Controls.Add(new Label { Text = unit, AutoSize = true, Margin = new Padding(0, 6, 12, 0) });
                 number.ValueChanged += (_, _) => UpdateExample();

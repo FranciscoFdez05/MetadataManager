@@ -125,6 +125,35 @@ namespace MetadataManager
             RenderEntries();
         }
 
+        /// <summary>Con el teclado, las categorías se abren y cierran con Intro, espacio y las flechas laterales.</summary>
+        private void OnMetadataKeyDown(object? sender, KeyEventArgs e)
+        {
+            if (e.Modifiers != Keys.None || dataGridViewMetadata.CurrentRow?.Tag is not CategoryRow header) return;
+
+            bool collapsed = _collapsedCategories.Contains(header.Category);
+            bool? collapse = e.KeyCode switch
+            {
+                Keys.Enter or Keys.Space => !collapsed,
+                Keys.Left => true,
+                Keys.Right => false,
+                _ => null
+            };
+
+            if (collapse is null) return;
+            e.Handled = true;
+            e.SuppressKeyPress = true;
+            if (collapse == collapsed) return;
+
+            if (collapse.Value) _collapsedCategories.Add(header.Category);
+            else _collapsedCategories.Remove(header.Category);
+
+            RenderEntries();
+
+            // La tabla se ha rehecho: el foco vuelve a la misma categoría.
+            var row = dataGridViewMetadata.Rows.Cast<DataGridViewRow>().FirstOrDefault(item => item.Tag is CategoryRow same && same.Category == header.Category);
+            if (row is not null) dataGridViewMetadata.CurrentCell = row.Cells[0];
+        }
+
         private void OnMetadataCellDoubleClick(object? sender, DataGridViewCellEventArgs e)
         {
             if (e.RowIndex < 0) return;

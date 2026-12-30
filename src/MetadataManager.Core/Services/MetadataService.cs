@@ -163,6 +163,7 @@ namespace MetadataManager.Services
 
             var document = DocumentMetadataReader.Read(path);
             foreach (var entry in document ?? Array.Empty<MetadataEntry>()) Add(entry);
+            foreach (var entry in MediaMetadataReader.Read(path)) Add(entry);
 
             cancellationToken.ThrowIfCancellationRequested();
             bool readable = ReadEmbeddedMetadata(path, Add, allowTagEditing && ExifWritableTags.SupportsWriting(path), document is not null);

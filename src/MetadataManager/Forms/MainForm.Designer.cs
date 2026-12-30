@@ -66,7 +66,7 @@ namespace MetadataManager
             comboRisk = new ToolStripComboBox();
             statusStrip = new StatusStrip();
             statusLabel = new ToolStripStatusLabel();
-            statusExifTool = new ToolStripStatusLabel();
+            statusExifTool = new UI.StatusLink();
             statusProgress = new ToolStripProgressBar();
             splitContainer = new SplitContainer();
             listViewFiles = new ListView();
@@ -591,6 +591,7 @@ namespace MetadataManager
             dataGridViewMetadata.TabIndex = 0;
             dataGridViewMetadata.CellBeginEdit += OnMetadataCellBeginEdit;
             dataGridViewMetadata.CellClick += OnMetadataCellClick;
+            dataGridViewMetadata.KeyDown += OnMetadataKeyDown;
             dataGridViewMetadata.CellDoubleClick += OnMetadataCellDoubleClick;
             dataGridViewMetadata.CellMouseDown += OnMetadataCellMouseDown;
             dataGridViewMetadata.CellValidating += OnMetadataCellValidating;
@@ -743,7 +744,7 @@ namespace MetadataManager
         private ToolStripComboBox comboRisk;
         private StatusStrip statusStrip;
         private ToolStripStatusLabel statusLabel;
-        private ToolStripStatusLabel statusExifTool;
+        private UI.StatusLink statusExifTool;
         private ToolStripProgressBar statusProgress;
         private SplitContainer splitContainer;
         private ListView listViewFiles;

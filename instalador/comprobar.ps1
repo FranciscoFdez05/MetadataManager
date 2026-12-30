@@ -20,8 +20,9 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $version = ([xml](Get-Content (Join-Path $root 'Directory.Build.props') -Raw -Encoding UTF8)).SelectSingleNode('//Version').InnerText
-$portable = Join-Path $Carpeta "MetadataManager-v$version-win-$Arquitectura-portable.exe"
-$release = Join-Path $Carpeta "MetadataManager-v$version-win-$Arquitectura-setup.exe"
+$portable = Join-Path $Carpeta "MetadataManager-$version-win-$Arquitectura-portable.exe"
+$release = Join-Path $Carpeta "MetadataManager-$version-win-$Arquitectura-setup.exe"
+$cli = Join-Path $Carpeta "metadatamanager-cli-$version-win-$Arquitectura.exe"
 if (-not $Setup) { $Setup = $release }
 $settings = Join-Path $env:APPDATA 'MetadataManager\settings.ini'
 $explorerKey = 'Software\Classes\*\shell\MetadataManager.Limpiar'
@@ -99,21 +100,34 @@ function Get-SettingsHash { if (Test-Path $settings) { (Get-FileHash $settings).
 try {
     Write-Host '== Archivos'
     $sums = Get-Content (Join-Path $Carpeta 'SHA256SUMS')
-    foreach ($file in $portable, $release) {
+    foreach ($file in $portable, $release, $cli) {
         $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
         Assert ($sums -contains "$hash  $(Split-Path $file -Leaf)") "hash de $(Split-Path $file -Leaf)"
         Test-Metadata $file
     }
 
-    $bytes = New-Object byte[] 1024
-    $stream = [IO.File]::OpenRead($portable)
-    try { $null = $stream.Read($bytes, 0, 1024) } finally { $stream.Dispose() }
-    $machine = [BitConverter]::ToUInt16($bytes, [BitConverter]::ToInt32($bytes, 0x3C) + 4)
-    Assert ($machine -eq @{ x64 = 0x8664; x86 = 0x14C; arm64 = 0xAA64 }[$Arquitectura]) "portable compilado para $Arquitectura"
+    foreach ($file in $portable, $cli) {
+        $bytes = New-Object byte[] 1024
+        $stream = [IO.File]::OpenRead($file)
+        try { $null = $stream.Read($bytes, 0, 1024) } finally { $stream.Dispose() }
+        $machine = [BitConverter]::ToUInt16($bytes, [BitConverter]::ToInt32($bytes, 0x3C) + 4)
+        Assert ($machine -eq @{ x64 = 0x8664; x86 = 0x14C; arm64 = 0xAA64 }[$Arquitectura]) "$(Split-Path $file -Leaf) compilado para $Arquitectura"
+    }
+
+    Write-Host '== Línea de comandos'
+    Assert ((& $cli --version) -eq $version) "versión $version"
+    $photo = Join-Path $work 'foto.png'
+    Add-Type -AssemblyName System.Drawing
+    $bitmap = New-Object Drawing.Bitmap 8, 8
+    $bitmap.Save($photo, [Drawing.Imaging.ImageFormat]::Png)
+    $bitmap.Dispose()
+    $result = (& $cli limpiar $photo --sin-exiftool --json) -join "`n" | ConvertFrom-Json
+    Assert ($LASTEXITCODE -eq 0 -and @($result)[0].estado -eq 'completo') 'limpia una imagen'
+    Assert ((Test-Path $photo) -and (Test-Path @($result)[0].resultado)) 'crea la copia limpia y conserva el original'
 
     Write-Host '== Portable'
     $before = Get-SettingsHash
-    Test-Launch $portable "MetadataManager v$version"
+    Test-Launch $portable "MetadataManager $version"
 
     Write-Host '== Instalación'
     Assert (@(Get-Installed).Count -eq 0) "no hay otra instalación de $Nombre"
@@ -142,6 +156,7 @@ try {
         $command = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey("$explorerKey\command")
         $command.SetValue($null, "`"$exe`" --limpiar `"%1`"")
         $command.Dispose()
+        [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey("$explorerKey.Perfiles\shell\000\command").Dispose()
     }
 
     Write-Host '== Actualización'
@@ -155,7 +170,7 @@ try {
     Assert ((Get-FileHash $exe).Hash -eq (Get-FileHash $portable).Hash) 'el programa instalado es el nuevo'
     Assert ((Test-Path "$app\LICENSE.txt") -and (Test-Path "$app\THIRD-PARTY-NOTICES.txt")) 'licencias junto al programa'
     Assert ((Get-SettingsHash) -eq $before) 'el instalador no toca las preferencias'
-    Test-Launch $exe "MetadataManager v$version" -Cerrar:$Ajustes
+    Test-Launch $exe "MetadataManager $version" -Cerrar:$Ajustes
 
     if ($Ajustes) {
         $text = Get-Content $settings -Raw
@@ -173,8 +188,10 @@ try {
     Assert (-not (Test-Path $shortcut)) 'no queda el acceso directo'
     Assert ((Get-SettingsHash) -eq $before) 'las preferencias se conservan'
     if ($Ajustes) {
-        $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($explorerKey)
-        Assert ($null -eq $key) 'se retira la entrada del menú del Explorador'
+        foreach ($name in $explorerKey, "$explorerKey.Perfiles") {
+            $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($name)
+            Assert ($null -eq $key) "se retira del menú del Explorador: $(Split-Path $name -Leaf)"
+        }
     }
 
     Write-Host "Todo correcto: $Arquitectura" -ForegroundColor Green

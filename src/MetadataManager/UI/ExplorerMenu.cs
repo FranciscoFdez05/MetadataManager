@@ -1,5 +1,6 @@
 using Microsoft.Win32;
 using MetadataManager.Resources;
+using MetadataManager.Services;
 
 namespace MetadataManager.UI
 {
@@ -12,8 +13,14 @@ namespace MetadataManager.UI
         /// <summary>Argumento con el que el Explorador lanza la aplicación.</summary>
         public const string CleanArgument = "--limpiar";
 
+        /// <summary>Igual, pero seguido del nombre de un perfil.</summary>
+        public const string ProfileArgument = "--limpiar-perfil";
+
         private const string DefaultKey = @"Software\Classes\*\shell\MetadataManager.Limpiar";
         private readonly string _key;
+
+        /// <summary>Submenú con un elemento por perfil. El desinstalador lo borra junto con la entrada principal.</summary>
+        private string ProfilesKey => _key + ".Perfiles";
 
         public ExplorerMenu(string key = DefaultKey) => _key = key;
 
@@ -26,8 +33,10 @@ namespace MetadataManager.UI
             }
         }
 
-        public void Register(string executable)
+        public void Register(string executable, IReadOnlyList<CleanProfile> profiles)
         {
+            RegisterProfiles(executable, profiles);
+
             using var key = Registry.CurrentUser.CreateSubKey(_key);
             key.SetValue("MUIVerb", Strings.ExplorerVerb);
             key.SetValue("Icon", $"\"{executable}\"");
@@ -39,20 +48,69 @@ namespace MetadataManager.UI
             command.SetValue(null, $"\"{executable}\" {CleanArgument} \"%1\"");
         }
 
-        public void Unregister() => Registry.CurrentUser.DeleteSubKeyTree(_key, throwOnMissingSubKey: false);
-
-        /// <summary>Si el programa se movió de carpeta, la entrada apuntaría a un ejecutable que ya no existe.</summary>
-        public void RepairIfMoved(string executable)
+        /// <summary>Rehace el submenú cuando cambian los perfiles; no hace nada si el menú está desactivado.</summary>
+        public void UpdateProfiles(IReadOnlyList<CleanProfile> profiles)
         {
-            using (var command = Registry.CurrentUser.OpenSubKey(_key + @"\command"))
-            {
-                if (command?.GetValue(null) is not string current) return;
+            if (RegisteredExecutable is string executable) RegisterProfiles(executable, profiles);
+        }
 
-                string[] parts = current.Split('"');
-                if (parts.Length > 1 && File.Exists(parts[1])) return;
+        public void Unregister()
+        {
+            Registry.CurrentUser.DeleteSubKeyTree(_key, throwOnMissingSubKey: false);
+            Registry.CurrentUser.DeleteSubKeyTree(ProfilesKey, throwOnMissingSubKey: false);
+        }
+
+        /// <summary>
+        /// Corrige la entrada si el programa se movió de carpeta, porque apuntaría a un ejecutable que ya no
+        /// existe, y añade el submenú de perfiles si la creó una versión que no lo tenía.
+        /// </summary>
+        public void Repair(string executable, IReadOnlyList<CleanProfile> profiles)
+        {
+            if (!IsRegistered) return;
+
+            if (RegisteredExecutable is not string current || !File.Exists(current))
+            {
+                Register(executable, profiles);
+                return;
             }
 
-            Register(executable);
+            using var existing = Registry.CurrentUser.OpenSubKey(ProfilesKey);
+            if (existing is null) RegisterProfiles(current, profiles);
+        }
+
+        private string? RegisteredExecutable
+        {
+            get
+            {
+                using var command = Registry.CurrentUser.OpenSubKey(_key + @"\command");
+                string[]? parts = (command?.GetValue(null) as string)?.Split('"');
+                return parts?.Length > 1 ? parts[1] : null;
+            }
+        }
+
+        private void RegisterProfiles(string executable, IReadOnlyList<CleanProfile> profiles)
+        {
+            Registry.CurrentUser.DeleteSubKeyTree(ProfilesKey, throwOnMissingSubKey: false);
+            if (profiles.Count == 0) return;
+
+            using var key = Registry.CurrentUser.CreateSubKey(ProfilesKey);
+            key.SetValue("MUIVerb", Strings.ExplorerProfilesVerb);
+            key.SetValue("Icon", $"\"{executable}\"");
+            key.SetValue("MultiSelectModel", "Player");
+
+            // Vacío: los elementos del submenú son los de la subclave «shell».
+            key.SetValue("SubCommands", string.Empty);
+
+            for (int i = 0; i < profiles.Count; i++)
+            {
+                // El Explorador los ordena por el nombre de la clave.
+                using var item = key.CreateSubKey($@"shell\{i:000}");
+                item.SetValue("MUIVerb", profiles[i].Name.Replace("&", "&&", StringComparison.Ordinal));
+                item.SetValue("MultiSelectModel", "Player");
+
+                using var command = item.CreateSubKey("command");
+                command.SetValue(null, $"\"{executable}\" {ProfileArgument} \"{profiles[i].Name}\" \"%1\"");
+            }
         }
     }
 }

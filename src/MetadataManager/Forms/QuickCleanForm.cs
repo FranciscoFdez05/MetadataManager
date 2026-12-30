@@ -11,7 +11,7 @@ namespace MetadataManager
         private readonly IReadOnlyList<string> _paths;
         private readonly CleanOptions _options;
         private readonly CancellationTokenSource _cancellation = new();
-        private readonly ProgressBar _progress = new() { Width = 360 };
+        private readonly ProgressBar _progress = new() { AccessibleName = Strings.AccessibleProgress, Width = 360 };
         private readonly Label _label = new() { AutoSize = true, MaximumSize = new Size(360, 0), Margin = new Padding(3, 3, 3, 8) };
 
         public QuickCleanForm(IReadOnlyList<string> paths, CleanOptions options)

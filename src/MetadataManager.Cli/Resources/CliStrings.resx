@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence><xsd:element name="value" type="xsd:string" minOccurs="0" /></xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence><xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" /></xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="UnknownCommand" xml:space="preserve">
+    <value>Orden desconocida: {0}</value>
+  </data>
+  <data name="UnknownOption" xml:space="preserve">
+    <value>Opción desconocida: {0}</value>
+  </data>
+  <data name="MissingValue" xml:space="preserve">
+    <value>Falta el valor de {0}.</value>
+  </data>
+  <data name="MissingPaths" xml:space="preserve">
+    <value>Indica al menos un archivo o una carpeta.</value>
+  </data>
+  <data name="InvalidMode" xml:space="preserve">
+    <value>Modo desconocido: {0}. Usa copia, bak o sobrescribir.</value>
+  </data>
+  <data name="UnknownProfile" xml:space="preserve">
+    <value>No existe el perfil «{0}». Disponibles: {1}</value>
+  </data>
+  <data name="UnknownKind" xml:space="preserve">
+    <value>Tipo de dato desconocido: {0}. Disponibles: {1}</value>
+  </data>
+  <data name="KindsTwice" xml:space="preserve">
+    <value>Usa --perfil o --tipos una sola vez, no los dos.</value>
+  </data>
+  <data name="InvalidDate" xml:space="preserve">
+    <value>Fecha no válida: {0}. Usa el formato AAAA-MM-DD.</value>
+  </data>
+  <data name="HelpHint" xml:space="preserve">
+    <value>Usa «metadatamanager-cli ayuda» para ver las opciones.</value>
+  </data>
+  <data name="NotFound" xml:space="preserve">
+    <value>No existe: {0}</value>
+  </data>
+  <data name="NoFiles" xml:space="preserve">
+    <value>No hay ningún archivo que procesar.</value>
+  </data>
+  <data name="CleanSummary" xml:space="preserve">
+    <value>Completos: {0}. Parciales: {1}. Con error: {2}.</value>
+  </data>
+  <data name="RiskHigh" xml:space="preserve">
+    <value>Alto</value>
+  </data>
+  <data name="RiskMedium" xml:space="preserve">
+    <value>Medio</value>
+  </data>
+  <data name="RiskLow" xml:space="preserve">
+    <value>Bajo</value>
+  </data>
+  <data name="RiskNone" xml:space="preserve">
+    <value>Ninguno</value>
+  </data>
+  <data name="Help" xml:space="preserve">
+    <value>metadatamanager-cli: analiza y borra metadatos de archivos.
+
+Uso:
+  metadatamanager-cli analizar &lt;rutas&gt; [--recursivo] [--json]
+  metadatamanager-cli limpiar &lt;rutas&gt; [opciones]
+  metadatamanager-cli licencias
+  metadatamanager-cli --version
+
+Opciones comunes:
+  -r, --recursivo        Incluye las subcarpetas.
+  --json                 Escribe el resultado en JSON.
+
+Opciones de limpiar:
+  --modo &lt;modo&gt;          copia (por defecto), bak o sobrescribir.
+                         copia no toca el original; bak guarda una copia .bak;
+                         sobrescribir no se puede deshacer.
+  --perfil &lt;nombre&gt;      Quita solo los datos de un perfil guardado en el programa.
+  --tipos &lt;lista&gt;        Quita solo esos datos, separados por comas:
+                         {0}.
+  --fecha &lt;AAAA-MM-DD&gt;   Fecha neutra que se escribe (por defecto, 2000-01-01).
+  --conservar-fechas     No cambia las fechas del archivo en el disco.
+  --sin-exiftool         No usa ExifTool aunque esté disponible.
+
+Códigos de salida: 0, todo correcto; 1, algún archivo no se encontró o no quedó
+limpio del todo; 2, orden incorrecta; 130, cancelado.</value>
+  </data>
+</root>
