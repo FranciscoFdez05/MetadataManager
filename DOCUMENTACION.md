@@ -66,7 +66,7 @@ MetadataManager/
 | `SafeFileWriter.cs`, `SharedFile.cs` | Sustitución atómica del contenido y lectura sin bloquear a otros programas |
 | `PreviewService.cs`, `ShellThumbnail.cs` | Vista previa de imágenes, texto y miniaturas de Windows |
 | `AppSettings.cs`, `Localization.cs`, `ErrorLog.cs` | Preferencias, idioma y registro de errores |
-| `UpdateChecker.cs` | Consulta de la última versión publicada |
+| `UpdateChecker.cs`, `UpdateInstaller.cs` | Consulta de la última versión publicada, descarga e instalación |
 
 ### Aplicación de escritorio
 
@@ -77,7 +77,10 @@ MetadataManager/
 | `Forms/BatchEditForm.cs`, `ShiftDatesForm.cs`, `RenameForm.cs` | Operaciones por lotes |
 | `Forms/PreviewForm.cs`, `OptionsForm.cs`, `LicensesForm.cs` | Vista previa ampliada, opciones y licencias |
 | `UI/ExplorerMenu.cs`, `UI/PathCollector.cs`, `Forms/QuickCleanForm.cs` | Limpieza desde el Explorador |
-| `UI/Palette.cs`, `UI/Glyphs.cs` | Colores del tema claro y oscuro, e iconos dibujados |
+| `UI/Palette.cs`, `UI/Glyphs.cs` | Colores del tema claro y oscuro, e iconos |
+| `UI/FlatRenderer.cs`, `UI/FlatList.cs`, `UI/FlatField.cs`, `UI/FlatCard.cs`, `UI/FlatPaint.cs` | Aspecto de barras y menús, listas, campos y tarjetas |
+| `UI/FlatDialog.cs` | Lleva ese aspecto a los diálogos |
+| `UI/ThemeSwitch.cs` | Cambio de tema con la ventana abierta |
 
 ### Dependencias
 
@@ -177,6 +180,7 @@ Sin esos argumentos, las rutas que reciba el programa se añaden a la lista.
 ### Privacidad y conexiones
 
 - El programa solo se conecta a internet para consultar la última versión en la API de GitHub, si activas el aviso o eliges **Ayuda → Buscar actualizaciones**. La petición no lleva datos tuyos ni de tus archivos.
+- Si aceptas actualizar, descarga el archivo de la release y lo comprueba con su `SHA256SUMS`; si no coincide, lo descarta. Una copia instalada se actualiza con el instalador nuevo. Un portable se sustituye por el nuevo y conserva el nombre del archivo. Si la carpeta no permite escribir, se ofrece la página de descarga.
 - **Ver en Google Maps** abre las coordenadas en el navegador, solo cuando lo pides.
 - Los ejecutables y scripts no se previsualizan hasta que lo autorizas, porque Windows tendría que abrirlos.
 
@@ -206,7 +210,7 @@ Las preferencias se guardan en `%APPDATA%\MetadataManager\settings.ini`. Se pued
 
 Los tipos de datos de un perfil son `Location`, `Person`, `SerialNumber`, `Comment`, `Device`, `Software` y `Date`. El `settings.json` de las versiones anteriores a la 1.4.0 se convierte en el primer arranque.
 
-El idioma y el tema se aplican al reiniciar. Los errores inesperados se registran en `errores.log`, en la misma carpeta, solo en el equipo.
+El idioma se aplica al reiniciar y el tema, al momento. Los errores inesperados se registran en `errores.log`, en la misma carpeta, solo en el equipo.
 
 ## Línea de comandos
 
@@ -323,7 +327,7 @@ En VS Code, `Ctrl+Mayús+B` compila y `F5` depura.
 dotnet test
 ```
 
-Son 318 pruebas con xUnit. Ocho usan ExifTool real y se omiten salvo que `EXIFTOOL_PATH` apunte al ejecutable:
+Son 330 pruebas con xUnit. Ocho usan ExifTool real y se omiten salvo que `EXIFTOOL_PATH` apunte al ejecutable:
 
 ```powershell
 $env:EXIFTOOL_PATH = 'C:\herramientas\exiftool.exe'; dotnet test

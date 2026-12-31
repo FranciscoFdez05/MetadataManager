@@ -122,9 +122,9 @@ namespace MetadataManager.Services
                 for (int index = 3; index < pixels.Length; index += 4) pixels[index] = 255;
             }
 
-            // El shell entrega el color ya multiplicado por el alfa.
-            var bitmap = new Bitmap(width, height, PixelFormat.Format32bppPArgb);
-            var data = bitmap.LockBits(new Rectangle(0, 0, width, height), ImageLockMode.WriteOnly, PixelFormat.Format32bppPArgb);
+            var format = IsPremultiplied(pixels) ? PixelFormat.Format32bppPArgb : PixelFormat.Format32bppArgb;
+            var bitmap = new Bitmap(width, height, format);
+            var data = bitmap.LockBits(new Rectangle(0, 0, width, height), ImageLockMode.WriteOnly, format);
 
             try
             {
@@ -140,6 +140,24 @@ namespace MetadataManager.Services
             }
 
             return bitmap;
+        }
+
+        /// <summary>
+        /// Indica si el color viene ya multiplicado por el alfa. El shell no lo dice: las miniaturas suelen
+        /// venir así, pero los iconos de tipo no, y tratarlos como tales llena sus sombras de puntos blancos.
+        /// Un color multiplicado nunca supera a su alfa, salvo por el redondeo al escalar.
+        /// </summary>
+        private static bool IsPremultiplied(byte[] pixels)
+        {
+            const int tolerance = 4;
+
+            for (int index = 0; index < pixels.Length; index += 4)
+            {
+                int limit = pixels[index + 3] + tolerance;
+                if (pixels[index] > limit || pixels[index + 1] > limit || pixels[index + 2] > limit) return false;
+            }
+
+            return true;
         }
 
         /// <summary>Píxeles BGRA con la primera fila arriba, o null si GDI no puede convertirlos.</summary>

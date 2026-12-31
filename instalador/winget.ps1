@@ -9,7 +9,7 @@
 .PARAMETER Sumas
     Ruta de un SHA256SUMS local; por defecto se descarga el de la release.
 .EXAMPLE
-    .\instalador\winget.ps1 -Version 2.3.0
+    .\instalador\winget.ps1 -Version 2.4.0
 #>
 param(
     [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version,

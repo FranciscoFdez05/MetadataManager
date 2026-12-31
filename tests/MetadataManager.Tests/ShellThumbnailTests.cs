@@ -63,6 +63,46 @@ public class ShellThumbnailTests
         }
     }
 
+    /// <summary>El mismo blanco al 25 % debe leerse igual venga o no multiplicado por el alfa.</summary>
+    [Theory]
+    [InlineData(0x40FFFFFF)]
+    [InlineData(0x40404040)]
+    public void Translucent_pixels_keep_their_color(int pixel)
+    {
+        const int size = 8;
+        var header = new BitmapInfoHeader
+        {
+            Size = Marshal.SizeOf<BitmapInfoHeader>(),
+            Width = size,
+            Height = -size,
+            Planes = 1,
+            BitCount = 32
+        };
+
+        IntPtr handle = CreateDIBSection(IntPtr.Zero, ref header, 0, out IntPtr bits, IntPtr.Zero, 0);
+        Assert.NotEqual(IntPtr.Zero, handle);
+
+        try
+        {
+            for (int index = 0; index < size * size; index++) Marshal.WriteInt32(bits, index * 4, pixel);
+
+            using var bitmap = ShellThumbnail.FromHandle(handle);
+            using var canvas = new Bitmap(size, size);
+            using (var graphics = Graphics.FromImage(canvas))
+            {
+                graphics.Clear(Color.Black);
+                graphics.DrawImage(bitmap, 0, 0, size, size);
+            }
+
+            // Sobre negro queda un gris oscuro, no un punto blanco.
+            Assert.InRange((int)canvas.GetPixel(4, 4).R, 0x3C, 0x44);
+        }
+        finally
+        {
+            DeleteObject(handle);
+        }
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(2)]

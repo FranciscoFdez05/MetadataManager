@@ -20,6 +20,7 @@ namespace MetadataManager
         public OptionsForm(AppSettings settings)
         {
             InitializeComponent();
+            FlatDialog.Attach(this);
             ApplyLocalization();
 
             Settings = settings.Clone();

@@ -51,11 +51,12 @@ namespace MetadataManager
             item.UseItemStyleForSubItems = false;
             var cell = item.SubItems[RiskColumn];
             cell.Text = DescribeRisk(entry);
+            foreach (ListViewItem.ListViewSubItem other in item.SubItems) other.ForeColor = Palette.Text;
             cell.ForeColor = entry.Risk switch
             {
                 PrivacyRisk.High => Palette.Error,
                 PrivacyRisk.Medium => Palette.Warning,
-                _ => SystemColors.WindowText
+                _ => Palette.Text
             };
         }
 

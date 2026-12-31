@@ -54,21 +54,24 @@ namespace MetadataManager
             buttonAddFiles = new ToolStripButton();
             buttonAddFolder = new ToolStripButton();
             buttonRemove = new ToolStripButton();
-            toolStripSeparator1 = new ToolStripSeparator();
             buttonClean = new ToolStripButton();
             buttonExport = new ToolStripButton();
-            toolStripSeparator2 = new ToolStripSeparator();
             buttonExifTool = new ToolStripButton();
             buttonOptions = new ToolStripButton();
-            toolStripSeparator3 = new ToolStripSeparator();
-            labelFilter = new ToolStripLabel();
-            textBoxFilter = new ToolStripTextBox();
-            comboRisk = new ToolStripComboBox();
+            textBoxFilter = new TextBox();
+            fieldFilter = new UI.FlatFrame();
+            toolTip = new ToolTip(components);
+            comboRisk = new ComboBox();
             statusStrip = new StatusStrip();
             statusLabel = new ToolStripStatusLabel();
             statusExifTool = new UI.StatusLink();
             statusProgress = new ToolStripProgressBar();
             splitContainer = new SplitContainer();
+            frameFiles = new UI.FlatCard();
+            framePreview = new UI.FlatCard();
+            panelPreview = new Panel();
+            frameMetadata = new UI.FlatCard();
+            menuTheme = new ToolStripMenuItem();
             listViewFiles = new ListView();
             columnName = new ColumnHeader();
             columnType = new ColumnHeader();
@@ -109,9 +112,11 @@ namespace MetadataManager
             //
             // menuStrip
             //
-            menuStrip.Items.AddRange(new ToolStripItem[] { menuFile, menuTools, menuHelp });
+            menuStrip.Items.AddRange(new ToolStripItem[] { menuFile, menuTools, menuHelp, menuTheme });
             menuStrip.Location = new Point(0, 0);
             menuStrip.Name = "menuStrip";
+            menuStrip.Padding = new Padding(8, 4, 10, 2);
+            menuStrip.ShowItemToolTips = true;
             menuStrip.Size = new Size(1100, 24);
             menuStrip.TabIndex = 0;
             //
@@ -301,14 +306,22 @@ namespace MetadataManager
             menuAbout.Text = "&Acerca de...";
             menuAbout.Click += OnAboutRequested;
             //
+            // menuTheme
+            //
+            menuTheme.Alignment = ToolStripItemAlignment.Right;
+            menuTheme.DisplayStyle = ToolStripItemDisplayStyle.Image;
+            menuTheme.Name = "menuTheme";
+            menuTheme.Size = new Size(28, 20);
+            menuTheme.Click += OnThemeToggleRequested;
+            //
             // toolStrip
             //
             toolStrip.GripStyle = ToolStripGripStyle.Hidden;
             toolStrip.ImageScalingSize = new Size(16, 16);
-            toolStrip.Items.AddRange(new ToolStripItem[] { buttonAddFiles, buttonAddFolder, buttonRemove, toolStripSeparator1, buttonClean, buttonExport, toolStripSeparator2, buttonExifTool, buttonOptions, toolStripSeparator3, labelFilter, textBoxFilter, comboRisk });
+            toolStrip.Items.AddRange(new ToolStripItem[] { buttonAddFiles, buttonAddFolder, buttonRemove, buttonClean, buttonExport, buttonExifTool, buttonOptions });
             toolStrip.Location = new Point(0, 24);
             toolStrip.Name = "toolStrip";
-            toolStrip.Padding = new Padding(6, 2, 6, 2);
+            toolStrip.Padding = new Padding(12, 4, 6, 4);
             toolStrip.Size = new Size(1100, 27);
             toolStrip.TabIndex = 1;
             //
@@ -336,11 +349,6 @@ namespace MetadataManager
             buttonRemove.Text = "Quitar";
             buttonRemove.Click += OnRemoveRequested;
             //
-            // toolStripSeparator1
-            //
-            toolStripSeparator1.Name = "toolStripSeparator1";
-            toolStripSeparator1.Size = new Size(6, 25);
-            //
             // buttonClean
             //
             buttonClean.DisplayStyle = ToolStripItemDisplayStyle.ImageAndText;
@@ -356,11 +364,6 @@ namespace MetadataManager
             buttonExport.Size = new Size(136, 22);
             buttonExport.Text = "Guardar metadatos";
             buttonExport.Click += OnExportRequested;
-            //
-            // toolStripSeparator2
-            //
-            toolStripSeparator2.Name = "toolStripSeparator2";
-            toolStripSeparator2.Size = new Size(6, 25);
             //
             // buttonExifTool
             //
@@ -378,35 +381,34 @@ namespace MetadataManager
             buttonOptions.Text = "Opciones";
             buttonOptions.Click += OnOptionsRequested;
             //
-            // toolStripSeparator3
-            //
-            toolStripSeparator3.Name = "toolStripSeparator3";
-            toolStripSeparator3.Size = new Size(6, 25);
-            //
-            // labelFilter
-            //
-            labelFilter.Name = "labelFilter";
-            labelFilter.Size = new Size(43, 22);
-            labelFilter.Text = "Filtrar:";
-            //
             // textBoxFilter
             //
-            textBoxFilter.BorderStyle = BorderStyle.FixedSingle;
+            textBoxFilter.BorderStyle = BorderStyle.None;
             textBoxFilter.Name = "textBoxFilter";
             textBoxFilter.Size = new Size(140, 23);
             textBoxFilter.TextChanged += OnFilterChanged;
+            //
+            // fieldFilter
+            //
+            fieldFilter.Controls.Add(textBoxFilter);
+            fieldFilter.Name = "fieldFilter";
+            fieldFilter.Size = new Size(240, 28);
+            fieldFilter.TabIndex = 0;
             //
             // comboRisk
             //
             comboRisk.DropDownStyle = ComboBoxStyle.DropDownList;
             comboRisk.Name = "comboRisk";
-            comboRisk.Size = new Size(150, 23);
+            comboRisk.Size = new Size(170, 23);
+            comboRisk.TabIndex = 0;
             //
             // statusStrip
             //
             statusStrip.Items.AddRange(new ToolStripItem[] { statusLabel, statusExifTool, statusProgress });
             statusStrip.Location = new Point(0, 628);
             statusStrip.Name = "statusStrip";
+            statusStrip.SizingGrip = false;
+            statusStrip.Padding = new Padding(8, 3, 8, 3);
             statusStrip.Size = new Size(1100, 22);
             statusStrip.TabIndex = 3;
             //
@@ -419,7 +421,6 @@ namespace MetadataManager
             //
             // statusExifTool
             //
-            statusExifTool.BorderSides = ToolStripStatusLabelBorderSides.Left;
             statusExifTool.IsLink = true;
             statusExifTool.LinkBehavior = LinkBehavior.HoverUnderline;
             statusExifTool.Name = "statusExifTool";
@@ -439,17 +440,53 @@ namespace MetadataManager
             splitContainer.FixedPanel = FixedPanel.Panel1;
             splitContainer.Location = new Point(0, 51);
             splitContainer.Name = "splitContainer";
-            splitContainer.Panel1.Controls.Add(listViewFiles);
-            splitContainer.Panel1.Controls.Add(pictureThumbnail);
-            splitContainer.Panel1.Padding = new Padding(8, 8, 4, 8);
-            splitContainer.Panel1MinSize = 300;
-            splitContainer.Panel2.Controls.Add(dataGridViewMetadata);
-            splitContainer.Panel2.Padding = new Padding(4, 8, 8, 8);
+            splitContainer.Panel1.Controls.Add(frameFiles);
+            splitContainer.Panel1.Controls.Add(panelPreview);
+            splitContainer.Panel1.Padding = new Padding(12, 6, 2, 12);
+            splitContainer.Panel1MinSize = 330;
+            splitContainer.Panel2.Controls.Add(frameMetadata);
+            splitContainer.Panel2.Padding = new Padding(2, 6, 12, 12);
             splitContainer.Panel2MinSize = 320;
             splitContainer.Size = new Size(1100, 577);
-            splitContainer.SplitterDistance = 340;
+            splitContainer.SplitterDistance = 360;
             splitContainer.SplitterWidth = 6;
             splitContainer.TabIndex = 2;
+            //
+            // frameFiles
+            //
+            frameFiles.Controls.Add(comboRisk);
+            frameFiles.Controls.Add(listViewFiles);
+            frameFiles.HeaderControl = comboRisk;
+            frameFiles.Dock = DockStyle.Fill;
+            frameFiles.Name = "frameFiles";
+            frameFiles.Padding = new Padding(10, 42, 10, 10);
+            frameFiles.TabIndex = 0;
+            //
+            // panelPreview: separa la vista previa de la lista.
+            //
+            panelPreview.Controls.Add(framePreview);
+            panelPreview.Dock = DockStyle.Bottom;
+            panelPreview.Name = "panelPreview";
+            panelPreview.Padding = new Padding(0, 10, 0, 0);
+            panelPreview.Size = new Size(328, 222);
+            panelPreview.TabIndex = 1;
+            //
+            // framePreview
+            //
+            framePreview.Controls.Add(pictureThumbnail);
+            framePreview.Dock = DockStyle.Fill;
+            framePreview.Name = "framePreview";
+            framePreview.Padding = new Padding(10, 42, 10, 10);
+            //
+            // frameMetadata
+            //
+            frameMetadata.Controls.Add(fieldFilter);
+            frameMetadata.Controls.Add(dataGridViewMetadata);
+            frameMetadata.HeaderControl = fieldFilter;
+            frameMetadata.Dock = DockStyle.Fill;
+            frameMetadata.Name = "frameMetadata";
+            frameMetadata.Padding = new Padding(10, 42, 10, 10);
+            frameMetadata.TabIndex = 0;
             //
             // listViewFiles
             //
@@ -458,7 +495,6 @@ namespace MetadataManager
             listViewFiles.ContextMenuStrip = listContextMenu;
             listViewFiles.Dock = DockStyle.Fill;
             listViewFiles.FullRowSelect = true;
-            listViewFiles.GridLines = true;
             listViewFiles.HideSelection = false;
             listViewFiles.Location = new Point(8, 8);
             listViewFiles.Name = "listViewFiles";
@@ -498,9 +534,7 @@ namespace MetadataManager
             //
             // pictureThumbnail
             //
-            pictureThumbnail.BackColor = SystemColors.Window;
-            pictureThumbnail.BorderStyle = BorderStyle.FixedSingle;
-            pictureThumbnail.Dock = DockStyle.Bottom;
+            pictureThumbnail.Dock = DockStyle.Fill;
             pictureThumbnail.Location = new Point(8, 399);
             pictureThumbnail.Name = "pictureThumbnail";
             pictureThumbnail.Size = new Size(328, 170);
@@ -574,8 +608,6 @@ namespace MetadataManager
             dataGridViewMetadata.AllowUserToDeleteRows = false;
             dataGridViewMetadata.AllowUserToResizeRows = false;
             dataGridViewMetadata.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            dataGridViewMetadata.BackgroundColor = SystemColors.Window;
-            dataGridViewMetadata.BorderStyle = BorderStyle.FixedSingle;
             dataGridViewMetadata.ClipboardCopyMode = DataGridViewClipboardCopyMode.EnableAlwaysIncludeHeaderText;
             dataGridViewMetadata.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             dataGridViewMetadata.Columns.AddRange(new DataGridViewColumn[] { columnProperty, columnValue });
@@ -732,21 +764,24 @@ namespace MetadataManager
         private ToolStripButton buttonAddFiles;
         private ToolStripButton buttonAddFolder;
         private ToolStripButton buttonRemove;
-        private ToolStripSeparator toolStripSeparator1;
         private ToolStripButton buttonClean;
         private ToolStripButton buttonExport;
-        private ToolStripSeparator toolStripSeparator2;
         private ToolStripButton buttonExifTool;
         private ToolStripButton buttonOptions;
-        private ToolStripSeparator toolStripSeparator3;
-        private ToolStripLabel labelFilter;
-        private ToolStripTextBox textBoxFilter;
-        private ToolStripComboBox comboRisk;
+        private TextBox textBoxFilter;
+        private UI.FlatFrame fieldFilter;
+        private ToolTip toolTip;
+        private ComboBox comboRisk;
         private StatusStrip statusStrip;
         private ToolStripStatusLabel statusLabel;
         private UI.StatusLink statusExifTool;
         private ToolStripProgressBar statusProgress;
         private SplitContainer splitContainer;
+        private UI.FlatCard frameFiles;
+        private UI.FlatCard framePreview;
+        private Panel panelPreview;
+        private UI.FlatCard frameMetadata;
+        private ToolStripMenuItem menuTheme;
         private ListView listViewFiles;
         private ColumnHeader columnName;
         private ColumnHeader columnType;

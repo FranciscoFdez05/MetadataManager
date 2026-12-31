@@ -520,4 +520,13 @@
   <data name="CategoryMedia" xml:space="preserve">
     <value>Etiquetas multimedia</value>
   </data>
+  <data name="UpdateHashMissing" xml:space="preserve">
+    <value>La release no publica el hash de este archivo, así que no se puede comprobar.</value>
+  </data>
+  <data name="UpdateHashMismatch" xml:space="preserve">
+    <value>El archivo descargado no coincide con el hash publicado y se ha descartado.</value>
+  </data>
+  <data name="UpdateStalled" xml:space="preserve">
+    <value>La conexión ha dejado de responder.</value>
+  </data>
 </root>

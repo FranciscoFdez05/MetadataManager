@@ -66,7 +66,7 @@ MetadataManager/
 | `SafeFileWriter.cs`, `SharedFile.cs` | Atomic content replacement, and reading without locking out other programs |
 | `PreviewService.cs`, `ShellThumbnail.cs` | Preview of images, text and Windows thumbnails |
 | `AppSettings.cs`, `Localization.cs`, `ErrorLog.cs` | Preferences, language and error log |
-| `UpdateChecker.cs` | Checking the latest published version |
+| `UpdateChecker.cs`, `UpdateInstaller.cs` | Checking the latest published version, downloading and installing it |
 
 ### Desktop app
 
@@ -77,7 +77,10 @@ MetadataManager/
 | `Forms/BatchEditForm.cs`, `ShiftDatesForm.cs`, `RenameForm.cs` | Batch operations |
 | `Forms/PreviewForm.cs`, `OptionsForm.cs`, `LicensesForm.cs` | Enlarged preview, options and licenses |
 | `UI/ExplorerMenu.cs`, `UI/PathCollector.cs`, `Forms/QuickCleanForm.cs` | Cleaning from Explorer |
-| `UI/Palette.cs`, `UI/Glyphs.cs` | Light and dark theme colours, and drawn icons |
+| `UI/Palette.cs`, `UI/Glyphs.cs` | Light and dark theme colours, and icons |
+| `UI/FlatRenderer.cs`, `UI/FlatList.cs`, `UI/FlatField.cs`, `UI/FlatCard.cs`, `UI/FlatPaint.cs` | Look of bars and menus, lists, fields and cards |
+| `UI/FlatDialog.cs` | Applies that look to the dialogs |
+| `UI/ThemeSwitch.cs` | Theme change while the window is open |
 
 ### Dependencies
 
@@ -177,6 +180,7 @@ Without those arguments, any paths passed to the app are added to the list.
 ### Privacy and connections
 
 - The app only connects to the internet to check the latest version through the GitHub API, if you turn the notice on or choose **Help → Check for updates**. The request carries no data about you or your files.
+- If you agree to update, it downloads the file from the release and checks it against its `SHA256SUMS`; if they don't match, it is discarded. An installed copy is updated with the new installer. A portable one is replaced by the new one and keeps its file name. If the folder isn't writable, the download page is offered instead.
 - **View in Google Maps** opens the coordinates in the browser, only when you ask for it.
 - Executables and scripts aren't previewed until you allow it, because Windows would have to open them.
 
@@ -206,7 +210,7 @@ Preferences are stored in `%APPDATA%\MetadataManager\settings.ini`. You can edit
 
 The data kinds in a profile are `Location`, `Person`, `SerialNumber`, `Comment`, `Device`, `Software` and `Date`. The `settings.json` file from versions before 1.4.0 is converted on the first start.
 
-Language and theme changes apply after restarting. Unexpected errors are logged to `errores.log`, in the same folder, and only on your computer.
+Language changes apply after restarting; theme changes apply immediately. Unexpected errors are logged to `errores.log`, in the same folder, and only on your computer.
 
 ## Command line
 
@@ -323,7 +327,7 @@ In VS Code, `Ctrl+Shift+B` builds and `F5` debugs.
 dotnet test
 ```
 
-There are 318 xUnit tests. Eight use the real ExifTool and are skipped unless `EXIFTOOL_PATH` points to the executable:
+There are 330 xUnit tests. Eight use the real ExifTool and are skipped unless `EXIFTOOL_PATH` points to the executable:
 
 ```powershell
 $env:EXIFTOOL_PATH = 'C:\tools\exiftool.exe'; dotnet test

@@ -52,7 +52,7 @@ namespace MetadataManager
             groupClean.Controls.Add(checkUseExifTool);
             groupClean.Location = new Point(12, 12);
             groupClean.Name = "groupClean";
-            groupClean.Size = new Size(456, 250);
+            groupClean.Size = new Size(456, 260);
             groupClean.TabIndex = 0;
             groupClean.TabStop = false;
             groupClean.Text = "Limpieza";
@@ -60,7 +60,7 @@ namespace MetadataManager
             // labelOutputMode
             //
             labelOutputMode.AutoSize = true;
-            labelOutputMode.Location = new Point(16, 28);
+            labelOutputMode.Location = new Point(16, 38);
             labelOutputMode.Name = "labelOutputMode";
             labelOutputMode.Size = new Size(120, 15);
             labelOutputMode.TabIndex = 0;
@@ -69,7 +69,7 @@ namespace MetadataManager
             // radioOverwrite
             //
             radioOverwrite.AutoSize = true;
-            radioOverwrite.Location = new Point(28, 50);
+            radioOverwrite.Location = new Point(28, 60);
             radioOverwrite.Name = "radioOverwrite";
             radioOverwrite.Size = new Size(160, 19);
             radioOverwrite.TabIndex = 1;
@@ -79,7 +79,7 @@ namespace MetadataManager
             // radioBackup
             //
             radioBackup.AutoSize = true;
-            radioBackup.Location = new Point(28, 74);
+            radioBackup.Location = new Point(28, 84);
             radioBackup.Name = "radioBackup";
             radioBackup.Size = new Size(200, 19);
             radioBackup.TabIndex = 2;
@@ -89,7 +89,7 @@ namespace MetadataManager
             // radioCopy
             //
             radioCopy.AutoSize = true;
-            radioCopy.Location = new Point(28, 98);
+            radioCopy.Location = new Point(28, 108);
             radioCopy.Name = "radioCopy";
             radioCopy.Size = new Size(280, 19);
             radioCopy.TabIndex = 3;
@@ -99,7 +99,7 @@ namespace MetadataManager
             // labelDate
             //
             labelDate.AutoSize = true;
-            labelDate.Location = new Point(16, 134);
+            labelDate.Location = new Point(16, 144);
             labelDate.Name = "labelDate";
             labelDate.Size = new Size(140, 15);
             labelDate.TabIndex = 4;
@@ -107,7 +107,7 @@ namespace MetadataManager
             //
             // textBoxDate
             //
-            textBoxDate.Location = new Point(180, 131);
+            textBoxDate.Location = new Point(180, 141);
             textBoxDate.Name = "textBoxDate";
             textBoxDate.Size = new Size(180, 23);
             textBoxDate.TabIndex = 5;
@@ -115,7 +115,7 @@ namespace MetadataManager
             // checkPreserveOrientation
             //
             checkPreserveOrientation.AutoSize = true;
-            checkPreserveOrientation.Location = new Point(19, 166);
+            checkPreserveOrientation.Location = new Point(19, 176);
             checkPreserveOrientation.Name = "checkPreserveOrientation";
             checkPreserveOrientation.Size = new Size(260, 19);
             checkPreserveOrientation.TabIndex = 6;
@@ -125,7 +125,7 @@ namespace MetadataManager
             // checkResetDates
             //
             checkResetDates.AutoSize = true;
-            checkResetDates.Location = new Point(19, 190);
+            checkResetDates.Location = new Point(19, 200);
             checkResetDates.Name = "checkResetDates";
             checkResetDates.Size = new Size(320, 19);
             checkResetDates.TabIndex = 7;
@@ -135,7 +135,7 @@ namespace MetadataManager
             // checkUseExifTool
             //
             checkUseExifTool.AutoSize = true;
-            checkUseExifTool.Location = new Point(19, 214);
+            checkUseExifTool.Location = new Point(19, 224);
             checkUseExifTool.Name = "checkUseExifTool";
             checkUseExifTool.Size = new Size(250, 19);
             checkUseExifTool.TabIndex = 8;
@@ -152,9 +152,9 @@ namespace MetadataManager
             groupInterface.Controls.Add(checkExplorerMenu);
             groupInterface.Controls.Add(checkUpdates);
             groupInterface.Controls.Add(labelRestart);
-            groupInterface.Location = new Point(12, 272);
+            groupInterface.Location = new Point(12, 282);
             groupInterface.Name = "groupInterface";
-            groupInterface.Size = new Size(456, 204);
+            groupInterface.Size = new Size(456, 214);
             groupInterface.TabIndex = 1;
             groupInterface.TabStop = false;
             groupInterface.Text = "Interfaz";
@@ -162,7 +162,7 @@ namespace MetadataManager
             // labelLanguage
             //
             labelLanguage.AutoSize = true;
-            labelLanguage.Location = new Point(16, 31);
+            labelLanguage.Location = new Point(16, 41);
             labelLanguage.Name = "labelLanguage";
             labelLanguage.Size = new Size(48, 15);
             labelLanguage.TabIndex = 0;
@@ -171,7 +171,7 @@ namespace MetadataManager
             // comboLanguage
             //
             comboLanguage.DropDownStyle = ComboBoxStyle.DropDownList;
-            comboLanguage.Location = new Point(180, 28);
+            comboLanguage.Location = new Point(180, 38);
             comboLanguage.Name = "comboLanguage";
             comboLanguage.Size = new Size(250, 23);
             comboLanguage.TabIndex = 1;
@@ -179,7 +179,7 @@ namespace MetadataManager
             // labelTheme
             //
             labelTheme.AutoSize = true;
-            labelTheme.Location = new Point(16, 64);
+            labelTheme.Location = new Point(16, 74);
             labelTheme.Name = "labelTheme";
             labelTheme.Size = new Size(40, 15);
             labelTheme.TabIndex = 2;
@@ -188,7 +188,7 @@ namespace MetadataManager
             // comboTheme
             //
             comboTheme.DropDownStyle = ComboBoxStyle.DropDownList;
-            comboTheme.Location = new Point(180, 61);
+            comboTheme.Location = new Point(180, 71);
             comboTheme.Name = "comboTheme";
             comboTheme.Size = new Size(250, 23);
             comboTheme.TabIndex = 3;
@@ -196,7 +196,7 @@ namespace MetadataManager
             // checkUpdates
             //
             checkUpdates.AutoSize = true;
-            checkUpdates.Location = new Point(19, 144);
+            checkUpdates.Location = new Point(19, 154);
             checkUpdates.Name = "checkUpdates";
             checkUpdates.Size = new Size(320, 19);
             checkUpdates.TabIndex = 6;
@@ -206,7 +206,7 @@ namespace MetadataManager
             // checkShowThumbnail
             //
             checkShowThumbnail.AutoSize = true;
-            checkShowThumbnail.Location = new Point(19, 96);
+            checkShowThumbnail.Location = new Point(19, 106);
             checkShowThumbnail.Name = "checkShowThumbnail";
             checkShowThumbnail.Size = new Size(240, 19);
             checkShowThumbnail.TabIndex = 4;
@@ -216,7 +216,7 @@ namespace MetadataManager
             // checkExplorerMenu
             //
             checkExplorerMenu.AutoSize = true;
-            checkExplorerMenu.Location = new Point(19, 120);
+            checkExplorerMenu.Location = new Point(19, 130);
             checkExplorerMenu.Name = "checkExplorerMenu";
             checkExplorerMenu.Size = new Size(320, 19);
             checkExplorerMenu.TabIndex = 5;
@@ -227,7 +227,7 @@ namespace MetadataManager
             //
             labelRestart.AutoSize = true;
             labelRestart.ForeColor = SystemColors.GrayText;
-            labelRestart.Location = new Point(16, 174);
+            labelRestart.Location = new Point(16, 184);
             labelRestart.Name = "labelRestart";
             labelRestart.Size = new Size(380, 15);
             labelRestart.TabIndex = 7;
@@ -236,7 +236,7 @@ namespace MetadataManager
             // buttonAccept
             //
             buttonAccept.DialogResult = DialogResult.OK;
-            buttonAccept.Location = new Point(292, 488);
+            buttonAccept.Location = new Point(292, 508);
             buttonAccept.Name = "buttonAccept";
             buttonAccept.Size = new Size(85, 28);
             buttonAccept.TabIndex = 2;
@@ -247,7 +247,7 @@ namespace MetadataManager
             // buttonCancel
             //
             buttonCancel.DialogResult = DialogResult.Cancel;
-            buttonCancel.Location = new Point(383, 488);
+            buttonCancel.Location = new Point(383, 508);
             buttonCancel.Name = "buttonCancel";
             buttonCancel.Size = new Size(85, 28);
             buttonCancel.TabIndex = 3;
@@ -260,7 +260,7 @@ namespace MetadataManager
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             CancelButton = buttonCancel;
-            ClientSize = new Size(480, 528);
+            ClientSize = new Size(480, 548);
             Controls.Add(buttonCancel);
             Controls.Add(buttonAccept);
             Controls.Add(groupInterface);

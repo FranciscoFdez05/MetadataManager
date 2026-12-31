@@ -85,15 +85,8 @@ namespace MetadataManager
             _initialPaths = initialPaths ?? Array.Empty<string>();
 
             _categoryFont = new Font(dataGridViewMetadata.Font, FontStyle.Bold);
-            _categoryStyle = new DataGridViewCellStyle
-            {
-                BackColor = Palette.CategoryBack,
-                ForeColor = Palette.CategoryFore,
-                SelectionBackColor = SystemColors.Highlight,
-                SelectionForeColor = SystemColors.HighlightText,
-                Font = _categoryFont
-            };
-            _editableStyle = new DataGridViewCellStyle { BackColor = Palette.EditableCell };
+            _categoryStyle = new DataGridViewCellStyle { Font = _categoryFont };
+            _editableStyle = new DataGridViewCellStyle();
 
             _filterTimer = new System.Windows.Forms.Timer { Interval = FilterDelayMilliseconds };
             _filterTimer.Tick += OnFilterTimerTick;
@@ -119,15 +112,14 @@ namespace MetadataManager
             InitializePreviewMenu();
             InitializeProfileMenus();
             InitializeUpdates();
-            Palette.Style(dataGridViewMetadata);
-            listViewFiles.GridLines = !Application.IsDarkModeEnabled;   // Windows las dibuja siempre blancas
+            InitializeAppearance();
             ApplyLocalization();
-            ApplyGlyphs();
+            ApplyTheme();
             LoadWindowIcon();
 
             Text = $"MetadataManager {ApplicationVersion}";
             listViewFiles.MultiSelect = true;
-            pictureThumbnail.Visible = _settings.ShowThumbnail;
+            panelPreview.Visible = _settings.ShowThumbnail;
 
             UpdateExifToolStatus();
             UpdateCommandStates();
@@ -166,7 +158,9 @@ namespace MetadataManager
 
             RestoreSplitterDistance();
             FitFileColumns();
+            (columnProperty.FillWeight, columnValue.FillWeight) = (32F, 68F);   // el primer reparto se hace con la tabla aún sin tamaño
             _ = Task.Run(_undoStore.PurgeAbandoned);
+            _ = Task.Run(UpdateInstaller.PurgeDownloads);
             _ = CheckUpdatesQuietlyAsync();
 
             if (_initialPaths.Length > 0) _ = AddPathsAsync(_initialPaths);
@@ -242,7 +236,7 @@ namespace MetadataManager
             toolStrip.SuspendLayout();
             toolStrip.ImageScalingSize = new Size(size, size);
 
-            foreach (var (button, glyph) in new (ToolStripButton, Glyph)[]
+            foreach (var (button, glyph) in new (ToolStripItem, Glyph)[]
             {
                 (buttonAddFiles, Glyph.AddFile),
                 (buttonAddFolder, Glyph.AddFolder),
@@ -250,13 +244,18 @@ namespace MetadataManager
                 (buttonClean, Glyph.Clean),
                 (buttonExport, Glyph.Save),
                 (buttonExifTool, Glyph.Connect),
-                (buttonOptions, Glyph.Options)
+                (buttonOptions, Glyph.Options),
+                (menuTheme, Application.IsDarkModeEnabled ? Glyph.DarkTheme : Glyph.LightTheme)
             })
             {
-                button.Image = Glyphs.Get(glyph, size);
+                button.Image = Glyphs.Get(glyph, size, button == buttonClean ? Palette.OnAccent : button == menuTheme ? Palette.Text : Palette.ButtonIcon);
                 button.ImageScaling = ToolStripItemImageScaling.None;
                 button.ImageAlign = ContentAlignment.MiddleCenter;
                 button.TextImageRelation = TextImageRelation.ImageBeforeText;
+                if (button == menuTheme) continue;
+
+                button.Padding = new Padding(LogicalToDeviceUnits(9), LogicalToDeviceUnits(4), LogicalToDeviceUnits(5), LogicalToDeviceUnits(4));
+                button.Margin = new Padding(0, 0, LogicalToDeviceUnits(6), 0);
             }
 
             toolStrip.ResumeLayout();
@@ -305,8 +304,11 @@ namespace MetadataManager
             buttonExifTool.Text = Strings.ToolExifTool;
             buttonExifTool.ToolTipText = Strings.TipExifTool;
             buttonOptions.Text = Strings.ToolOptions;
-            labelFilter.Text = Strings.LabelFilter;
-            textBoxFilter.ToolTipText = Strings.TipFilter;
+            textBoxFilter.PlaceholderText = Strings.FilterPlaceholder;
+            toolTip.SetToolTip(textBoxFilter, Strings.TipFilter);
+            frameFiles.Text = Strings.CardFiles;
+            framePreview.Text = Strings.CardPreview;
+            frameMetadata.Text = Strings.CardMetadata;
 
             columnName.Text = Strings.ColumnName;
             columnType.Text = Strings.ColumnType;
@@ -315,7 +317,7 @@ namespace MetadataManager
 
             comboRisk.Items.AddRange(new object[] { Strings.RiskFilterAll, Strings.RiskFilterHigh, Strings.RiskFilterMedium, Strings.RiskFilterLow });
             comboRisk.SelectedIndex = 0;
-            comboRisk.ToolTipText = Strings.TipRiskFilter;
+            toolTip.SetToolTip(comboRisk, Strings.TipRiskFilter);
             comboRisk.SelectedIndexChanged += OnRiskFilterChanged;
 
             _menuProfiles.Text = Strings.MenuCleanProfile;
@@ -361,7 +363,7 @@ namespace MetadataManager
             var updated = dialog.Settings;
 
             _settings.Language = updated.Language;
-            _settings.Theme = updated.Theme;
+            if (_settings.Theme != updated.Theme) SwitchTheme(updated.Theme);
             _settings.CheckUpdates = updated.CheckUpdates;
             _settings.NormalizationDate = updated.NormalizationDate;
             _settings.OutputMode = updated.OutputMode;
@@ -372,7 +374,7 @@ namespace MetadataManager
 
             SettingsService.Save(_settings);
 
-            pictureThumbnail.Visible = _settings.ShowThumbnail;
+            panelPreview.Visible = _settings.ShowThumbnail;
             if (!_settings.ShowThumbnail) ClearPreview();
 
             _ = LoadSelectedMetadataAsync();
@@ -438,6 +440,8 @@ namespace MetadataManager
             menuStrip.Enabled = !busy;
             listViewFiles.Enabled = !busy;
             dataGridViewMetadata.Enabled = !busy;
+            comboRisk.Enabled = !busy;
+            textBoxFilter.Enabled = !busy;
 
             UseWaitCursor = busy;
             UpdateCommandStates();

@@ -2,17 +2,20 @@ namespace MetadataManager.UI
 {
     /// <summary>
     /// Encabezado de una categoría de la tabla. Un lector de pantalla anuncia su nombre y si está
-    /// contraída, en lugar de leer el triángulo que lo indica a la vista.
+    /// contraída, que a la vista solo lo indica la flecha.
     /// </summary>
     internal sealed class CategoryCell : DataGridViewTextBoxCell
     {
         private readonly string _description;
 
-        public CategoryCell(string text, string description)
+        public CategoryCell(string text, string description, bool collapsed)
         {
+            Collapsed = collapsed;
             Value = text;
             _description = description;
         }
+
+        public bool Collapsed { get; }
 
         protected override AccessibleObject CreateAccessibilityInstance() => new CategoryAccessibleObject(this);
 

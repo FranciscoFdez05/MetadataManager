@@ -1,4 +1,5 @@
 using MetadataManager.Resources;
+using MetadataManager.UI;
 
 namespace MetadataManager
 {
@@ -13,6 +14,7 @@ namespace MetadataManager
             MinimumSize = new Size(420, 300);
             StartPosition = FormStartPosition.CenterParent;
             MinimizeBox = false;
+            FlatDialog.Attach(this);
             ShowInTaskbar = false;
             Padding = new Padding(10);
 
@@ -24,7 +26,6 @@ namespace MetadataManager
                 Multiline = true,
                 ReadOnly = true,
                 ScrollBars = ScrollBars.Vertical,
-                BackColor = SystemColors.Window,
                 MaxLength = 0,
                 Text = Read("LICENSE") + "\r\n\r\n" + Read("THIRD-PARTY-NOTICES.txt")
             };

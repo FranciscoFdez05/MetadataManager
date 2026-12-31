@@ -15,6 +15,7 @@ namespace MetadataManager.UI
             form.MinimizeBox = false;
             form.ShowInTaskbar = false;
             form.StartPosition = FormStartPosition.CenterParent;
+            FlatDialog.Attach(form);
         }
 
         /// <summary>Fila de botones Aceptar y Cancelar, ya enlazados con Intro y Esc.</summary>

@@ -173,13 +173,11 @@ namespace MetadataManager
 
         private DataGridViewRow CreateCategoryRow(string category, int count, bool collapsed)
         {
-            string marker = collapsed ? "▸" : "▾";
-
             string state = collapsed ? Strings.AccessibleCollapsed : Strings.AccessibleExpanded;
 
             var row = new DataGridViewRow();
-            row.Cells.Add(new CategoryCell($"{marker}  {category}  ({count})",
-                string.Format(CultureInfo.CurrentCulture, Strings.AccessibleCategory, category, count, state)));
+            row.Cells.Add(new CategoryCell($"{category}  ({count})",
+                string.Format(CultureInfo.CurrentCulture, Strings.AccessibleCategory, category, count, state), collapsed));
             row.Cells.Add(new DataGridViewTextBoxCell { Value = string.Empty });
             row.Tag = new CategoryRow(category);
             row.ReadOnly = true;

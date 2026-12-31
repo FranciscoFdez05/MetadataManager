@@ -82,10 +82,17 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#ExeName}"; Tasks: desktopic
 
 [Run]
 Filename: "{app}\{#ExeName}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+; Cuando el programa se actualiza solo, ejecuta el instalador con /SILENT /REABRIR=1 y espera que lo vuelva a abrir.
+Filename: "{app}\{#ExeName}"; Flags: nowait; Check: ReopenRequested
 
 [Code]
 const
   ExplorerKey = 'Software\Classes\*\shell\MetadataManager.Limpiar';
+
+function ReopenRequested: Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:REABRIR|0}') = '1');
+end;
 
 { La entrada del menú del Explorador la crea el programa: se quita al desinstalar, salvo que sea de otra copia. }
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

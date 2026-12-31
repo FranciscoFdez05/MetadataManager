@@ -81,6 +81,107 @@ public class ProfilesAndUpdatesTests
     public async Task A_server_error_is_reported() =>
         await Assert.ThrowsAsync<HttpRequestException>(() => UpdateChecker.GetLatestAsync(new FakeHandler(HttpStatusCode.Forbidden, "{}")));
 
+    [Theory]
+    [InlineData(UpdateKind.Portable, "portable")]
+    [InlineData(UpdateKind.Installer, "setup")]
+    public async Task The_update_is_downloaded_and_checked(UpdateKind kind, string suffix)
+    {
+        string name = $"MetadataManager-3.1.0-win-{Architecture}-{suffix}.exe";
+        var handler = new ReleaseHandler("contenido", sums: $"{new string('0', 64)}  otro.exe\n{Hash("contenido")}  {name}\n");
+
+        var update = await UpdateInstaller.DownloadAsync(new Version(3, 1, 0), kind, @"C:\app\MetadataManager.exe", handler: handler);
+        try
+        {
+            Assert.Equal("contenido", File.ReadAllText(update.File));
+            Assert.Equal(name, Path.GetFileName(update.File));
+            Assert.All(handler.Requests, address => Assert.StartsWith("https://github.com/FranciscoFdez05/MetadataManager/releases/download/v3.1.0/", address));
+            Assert.Equal(kind == UpdateKind.Portable
+                ? new[] { "--actualizar", @"C:\app\MetadataManager.exe" }
+                : new[] { "/SILENT", "/NORESTART", "/REABRIR=1" }, update.Arguments);
+        }
+        finally
+        {
+            Directory.Delete(Path.GetDirectoryName(update.File)!, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task An_update_that_cannot_be_verified_is_rejected(bool listed)
+    {
+        string name = listed ? $"MetadataManager-3.1.0-win-{Architecture}-portable.exe" : "otro.exe";
+        var handler = new ReleaseHandler("manipulado", sums: $"{Hash("contenido")}  {name}\n");
+
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            UpdateInstaller.DownloadAsync(new Version(3, 1, 0), UpdateKind.Portable, "a.exe", handler: handler));
+        Assert.Equal(listed ? 2 : 1, handler.Requests.Count);
+    }
+
+    [Fact]
+    public void The_way_to_update_depends_on_how_the_program_was_installed()
+    {
+        using var workspace = new TempWorkspace();
+        string executable = workspace.CreateText("MetadataManager.exe", "a");
+        string folder = Path.GetDirectoryName(executable)!;
+
+        Assert.Equal(UpdateKind.Portable, UpdateInstaller.Detect(executable, null));
+        Assert.Equal(UpdateKind.Portable, UpdateInstaller.Detect(executable, @"C:\otra\"));
+        Assert.Equal(UpdateKind.Installer, UpdateInstaller.Detect(executable, folder.ToUpperInvariant() + @"\"));
+        Assert.Single(Directory.GetFiles(folder));
+
+        workspace.CreateText("MetadataManager.Core.dll", "a");
+        Assert.Equal(UpdateKind.Manual, UpdateInstaller.Detect(executable, folder));
+    }
+
+    [Fact]
+    public async Task The_portable_is_replaced_once_the_old_one_is_closed()
+    {
+        using var workspace = new TempWorkspace();
+        string target = workspace.CreateText("viejo.exe", "viejo");
+        string source = workspace.CreateText("nuevo.exe", "nuevo");
+
+        using (new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            Assert.ThrowsAny<Exception>(() => UpdateInstaller.Replace(source, target, TimeSpan.Zero));
+            Assert.Equal("viejo", File.ReadAllText(target));
+            Assert.False(File.Exists(target + ".nuevo"));
+        }
+
+        Task replace;
+        using (new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            replace = Task.Run(() => UpdateInstaller.Replace(source, target, TimeSpan.FromSeconds(20)));
+            await Task.Delay(400);
+            Assert.False(replace.IsCompleted);
+        }
+
+        await replace;
+        Assert.Equal("nuevo", File.ReadAllText(target));
+        Assert.False(File.Exists(target + ".nuevo"));
+    }
+
+    private static string Architecture =>
+        System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant();
+
+    private static string Hash(string text) =>
+        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text))).ToLowerInvariant();
+
+    private sealed class ReleaseHandler(string content, string sums) : HttpMessageHandler
+    {
+        public List<string> Requests { get; } = new();
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            string address = request.RequestUri!.ToString();
+            Requests.Add(address);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(address.EndsWith("/SHA256SUMS", StringComparison.Ordinal) ? sums : content)
+            });
+        }
+    }
+
     private sealed class FakeHandler(HttpStatusCode status, string body) : HttpMessageHandler
     {
         public HttpRequestMessage? Request { get; private set; }

@@ -8,8 +8,8 @@ using System.Threading.Tasks;
 namespace MetadataManager.Services
 {
     /// <summary>
-    /// Consulta en GitHub cuál es la última versión publicada. No descarga ni instala nada, y la petición
-    /// no lleva ningún dato del usuario ni de sus archivos.
+    /// Consulta en GitHub cuál es la última versión publicada. No descarga nada (de eso se encarga
+    /// <see cref="UpdateInstaller"/>), y la petición no lleva ningún dato del usuario ni de sus archivos.
     /// </summary>
     public static class UpdateChecker
     {
@@ -23,12 +23,7 @@ namespace MetadataManager.Services
         /// <exception cref="HttpRequestException">No hay conexión o GitHub no responde.</exception>
         public static async Task<Version?> GetLatestAsync(HttpMessageHandler? handler = null, CancellationToken cancellationToken = default)
         {
-            using var client = handler is null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
-            client.Timeout = Timeout;
-            client.MaxResponseContentBufferSize = 1024 * 1024;
-
-            // GitHub rechaza las peticiones que no se identifican.
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("MetadataManager");
+            using var client = CreateClient(handler);
             client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
 
             try
@@ -50,6 +45,17 @@ namespace MetadataManager.Services
             {
                 throw new HttpRequestException(ex.Message, new TimeoutException(ex.Message, ex));
             }
+        }
+
+        internal static HttpClient CreateClient(HttpMessageHandler? handler)
+        {
+            var client = handler is null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
+            client.Timeout = Timeout;
+            client.MaxResponseContentBufferSize = 1024 * 1024;
+
+            // GitHub rechaza las peticiones que no se identifican.
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("MetadataManager");
+            return client;
         }
 
         /// <summary>«v2.2.0» y «2.2.0» son la misma versión; las etiquetas con sufijo no se tienen en cuenta.</summary>

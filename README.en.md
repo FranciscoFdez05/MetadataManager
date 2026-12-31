@@ -10,7 +10,7 @@
 <h1 align="center">MetadataManager</h1>
 
 <p align="center">
-	<a href="https://github.com/FranciscoFdez05/MetadataManager/releases/latest"><img src="https://img.shields.io/badge/version-2.3.0-3DDC97" alt="Version 2.3.0" /></a>
+	<a href="https://github.com/FranciscoFdez05/MetadataManager/releases/latest"><img src="https://img.shields.io/badge/version-2.4.0-3DDC97" alt="Version 2.4.0" /></a>
 	<a href="https://github.com/FranciscoFdez05/MetadataManager/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/FranciscoFdez05/MetadataManager/build.yml?branch=main&label=CI&logo=github" alt="CI status" /></a>
 	<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license" /></a>
 </p>
@@ -73,7 +73,7 @@ MetadataManager is a desktop app for reading, editing, exporting and removing me
 - Spanish and English, including reports and error messages.
 - Light or dark theme, screen reader support and keyboard navigation.
 - Drag and drop, multiple selection, and long operations you can cancel.
-- New version notice, off by default. It only asks GitHub which version is the latest: it doesn't send any of your data or download anything.
+- New version notice, off by default. With your permission, it downloads the new one, checks its hash and installs it. It doesn't send any of your data.
 
 ## 🖥 Requirements
 
@@ -92,14 +92,14 @@ MetadataManager is a desktop app for reading, editing, exporting and removing me
 
    | Computer | Installer | Portable | CLI |
    | --- | --- | --- | --- |
-   | x64 (most common) | [Installer](https://github.com/FranciscoFdez05/MetadataManager/releases/download/v2.3.0/MetadataManager-2.3.0-win-x64-setup.exe) | [Portable](https://github.com/FranciscoFdez05/MetadataManager/releases/download/v2.3.0/MetadataManager-2.3.0-win-x64-portable.exe) | [CLI](https://github.com/FranciscoFdez05/MetadataManager/releases/download/v2.3.0/metadatamanager-cli-2.3.0-win-x64.exe) |
-   | x86 (32-bit) | [Installer](https://github.com/FranciscoFdez05/MetadataManager/releases/download/v2.3.0/MetadataManager-2.3.0-win-x86-setup.exe) | [Portable](https://github.com/FranciscoFdez05/MetadataManager/releases/download/v2.3.0/MetadataManager-2.3.0-win-x86-portable.exe) | [CLI](https://github.com/FranciscoFdez05/MetadataManager/releases/download/v2.3.0/metadatamanager-cli-2.3.0-win-x86.exe) |
-   | ARM64 | [Installer](https://github.com/FranciscoFdez05/MetadataManager/releases/download/v2.3.0/MetadataManager-2.3.0-win-arm64-setup.exe) | [Portable](https://github.com/FranciscoFdez05/MetadataManager/releases/download/v2.3.0/MetadataManager-2.3.0-win-arm64-portable.exe) | [CLI](https://github.com/FranciscoFdez05/MetadataManager/releases/download/v2.3.0/metadatamanager-cli-2.3.0-win-arm64.exe) |
+   | x64 (most common) | [Installer](https://github.com/FranciscoFdez05/MetadataManager/releases/download/v2.4.0/MetadataManager-2.4.0-win-x64-setup.exe) | [Portable](https://github.com/FranciscoFdez05/MetadataManager/releases/download/v2.4.0/MetadataManager-2.4.0-win-x64-portable.exe) | [CLI](https://github.com/FranciscoFdez05/MetadataManager/releases/download/v2.4.0/metadatamanager-cli-2.4.0-win-x64.exe) |
+   | x86 (32-bit) | [Installer](https://github.com/FranciscoFdez05/MetadataManager/releases/download/v2.4.0/MetadataManager-2.4.0-win-x86-setup.exe) | [Portable](https://github.com/FranciscoFdez05/MetadataManager/releases/download/v2.4.0/MetadataManager-2.4.0-win-x86-portable.exe) | [CLI](https://github.com/FranciscoFdez05/MetadataManager/releases/download/v2.4.0/metadatamanager-cli-2.4.0-win-x86.exe) |
+   | ARM64 | [Installer](https://github.com/FranciscoFdez05/MetadataManager/releases/download/v2.4.0/MetadataManager-2.4.0-win-arm64-setup.exe) | [Portable](https://github.com/FranciscoFdez05/MetadataManager/releases/download/v2.4.0/MetadataManager-2.4.0-win-arm64-portable.exe) | [CLI](https://github.com/FranciscoFdez05/MetadataManager/releases/download/v2.4.0/metadatamanager-cli-2.4.0-win-arm64.exe) |
 
 2. Open it and follow the steps. It doesn't ask for administrator rights.
 3. Open MetadataManager from the Start menu.
 
-To update, install the new version over the old one: your preferences are kept.
+To update, use **Help → Check for updates** (since 2.4.0) or install the new version over the old one. Your preferences are kept.
 
 ### Portable
 
@@ -107,10 +107,10 @@ It is a single file: download it from the table above and open it.
 
 ### Check the download
 
-Compare the result with the [SHA256SUMS](https://github.com/FranciscoFdez05/MetadataManager/releases/download/v2.3.0/SHA256SUMS) file:
+Compare the result with the [SHA256SUMS](https://github.com/FranciscoFdez05/MetadataManager/releases/download/v2.4.0/SHA256SUMS) file:
 
 ```powershell
-Get-FileHash .\MetadataManager-2.3.0-win-x64-setup.exe -Algorithm SHA256
+Get-FileHash .\MetadataManager-2.4.0-win-x64-setup.exe -Algorithm SHA256
 ```
 
 ### Build from source
@@ -129,7 +129,7 @@ This builds, runs the tests and leaves the executable in `publish\MetadataManage
 
 1. Drag files into the window or click **Add files**.
 2. Select one to see its metadata and risk level.
-3. To change a value, double-click a yellow cell.
+3. To change a value, double-click a value marked with a pencil.
 4. To remove metadata, select the files and click **Clean metadata**.
 5. Check the result: it shows what each file had before and what is left.
 

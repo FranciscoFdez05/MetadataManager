@@ -27,7 +27,7 @@ namespace MetadataManager.UI
         {
             if (available < Minimum) return new[] { MinName, MinType, MinSize, MinRisk };
 
-            int size = Math.Clamp(available / 6, MinSize, MaxSize);
+            int size = Math.Clamp(available / 5, MinSize, MaxSize);
             int type = Math.Clamp(available / 5, MinType, MaxType);
             int risk = Math.Clamp(available / 6, MinRisk, MaxRisk);
             int name = available - type - size - risk;

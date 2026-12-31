@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using MetadataManager.Resources;
 using MetadataManager.Services;
+using MetadataManager.UI;
 
 namespace MetadataManager
 {
@@ -12,7 +13,7 @@ namespace MetadataManager
     {
         private const int MaxSize = 2048;
 
-        private readonly PictureBox _picture = new() { AccessibleName = Strings.AccessiblePreview, Dock = DockStyle.Fill, BackColor = SystemColors.Window };
+        private readonly PictureBox _picture = new() { AccessibleName = Strings.AccessiblePreview, Dock = DockStyle.Fill };
         private readonly CancellationTokenSource _cancellation = new();
         private readonly string _path;
         private readonly bool _allowExecutable;
@@ -35,6 +36,7 @@ namespace MetadataManager
             KeyPreview = true;
             ShowInTaskbar = false;
             MinimizeBox = false;
+            FlatDialog.Attach(this);
 
             _picture.Resize += (_, _) => UpdateSizeMode();
             Controls.Add(_picture);

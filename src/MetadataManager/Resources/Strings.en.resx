@@ -143,8 +143,17 @@ Editing EXIF tags and cleaning less common formats require ExifTool.</value>
   <data name="FilterExport" xml:space="preserve">
     <value>CSV (*.csv)|*.csv|JSON (*.json)|*.json|Text (*.txt)|*.txt</value>
   </data>
-  <data name="LabelFilter" xml:space="preserve">
-    <value>Filter:</value>
+  <data name="CardFiles" xml:space="preserve">
+    <value>Files</value>
+  </data>
+  <data name="CardPreview" xml:space="preserve">
+    <value>Preview</value>
+  </data>
+  <data name="CardMetadata" xml:space="preserve">
+    <value>Metadata</value>
+  </data>
+  <data name="FilterPlaceholder" xml:space="preserve">
+    <value>Filter properties</value>
   </data>
   <data name="MenuLicenses" xml:space="preserve">
     <value>&amp;Licenses...</value>
@@ -288,7 +297,7 @@ Continue?</value>
     <value>Also normalise file system dates</value>
   </data>
   <data name="OptionsRestart" xml:space="preserve">
-    <value>Language and theme changes apply after restarting the application.</value>
+    <value>Language changes apply after restarting the application.</value>
   </data>
   <data name="OptionsShowThumbnail" xml:space="preserve">
     <value>Show file preview</value>
@@ -730,11 +739,37 @@ Open the download page?</value>
   <data name="UpdateFailed" xml:space="preserve">
     <value>GitHub could not be reached</value>
   </data>
+  <data name="UpdateInstallQuestion" xml:space="preserve">
+    <value>A new version is available: {0}. You have {1}.
+
+Download and install it now? The app will close and open again. The file list will be cleared and you won't be able to undo this session's changes.</value>
+  </data>
+  <data name="UpdateInstallFailed" xml:space="preserve">
+    <value>The update could not be installed</value>
+  </data>
+  <data name="UpdateOpenPageQuestion" xml:space="preserve">
+    <value>Open the download page?</value>
+  </data>
+  <data name="StatusUpdateDownloading" xml:space="preserve">
+    <value>Downloading version {0}…</value>
+  </data>
+  <data name="StatusUpdateCancelled" xml:space="preserve">
+    <value>Update cancelled.</value>
+  </data>
+  <data name="TipUpdateAvailable" xml:space="preserve">
+    <value>Download and install the new version</value>
+  </data>
   <data name="StatusUpdateAvailable" xml:space="preserve">
     <value>New version: {0}</value>
   </data>
   <data name="OptionsTheme" xml:space="preserve">
     <value>Theme:</value>
+  </data>
+  <data name="ThemeUseLight" xml:space="preserve">
+    <value>Switch to light theme</value>
+  </data>
+  <data name="ThemeUseDark" xml:space="preserve">
+    <value>Switch to dark theme</value>
   </data>
   <data name="OptionsThemeAuto" xml:space="preserve">
     <value>Same as Windows</value>

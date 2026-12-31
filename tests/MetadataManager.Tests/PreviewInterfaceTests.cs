@@ -110,12 +110,31 @@ public class PreviewInterfaceTests
             WaitUntil(() => list.Items.Count == 2 && list.Items.Cast<ListViewItem>().All(item => item.SubItems[3].Text is not ("…" or "")));
             Assert.Equal(new[] { "Medio", "Ninguno" }, list.Items.Cast<ListViewItem>().Select(item => item.SubItems[3].Text));
 
-            var filter = form.Controls.OfType<ToolStrip>().SelectMany(strip => strip.Items.OfType<ToolStripComboBox>()).Single();
+            var filter = Find<ComboBox>(form, "comboRisk");
             filter.SelectedIndex = 2;
             Assert.Equal("autor.jpg", Assert.Single(list.Items.Cast<ListViewItem>()).Text);
 
             filter.SelectedIndex = 0;
             Assert.Equal(2, list.Items.Count);
+        });
+    }
+
+    [Fact]
+    public void Opening_a_drop_down_shows_every_option_and_keeps_the_value()
+    {
+        RunInterface(() =>
+        {
+            using var dialog = new OptionsForm(new AppSettings());
+            ShowOffScreen(dialog);
+            var theme = Find<ComboBox>(dialog, "comboTheme");
+            int chosen = theme.SelectedIndex;
+
+            theme.DroppedDown = true;
+            Assert.True(theme.DroppedDown);
+            Assert.True(theme.DropDownHeight > theme.Items.Count * theme.ItemHeight);
+
+            theme.DroppedDown = false;
+            Assert.Equal(chosen, theme.SelectedIndex);
         });
     }
 
@@ -249,6 +268,31 @@ public class PreviewInterfaceTests
     }
 
     [Fact]
+    public void The_window_closes_once_the_update_is_downloaded()
+    {
+        RunInterface(() =>
+        {
+            foreach (bool cancel in new[] { true, false })
+            {
+                var update = new PendingUpdate(UpdateKind.Portable, "nuevo.exe", "viejo.exe");
+                using var form = new MainForm(new AppSettings { UseExifTool = false }, Array.Empty<string>())
+                {
+                    DownloadSource = (_, _, _, _) => cancel
+                        ? Task.FromException<PendingUpdate>(new OperationCanceledException())
+                        : Task.FromResult(update)
+                };
+                ShowOffScreen(form);
+
+                var install = form.InstallUpdateAsync(new Version(99, 0, 0), UpdateKind.Portable);
+                WaitUntil(() => install.IsCompleted);
+
+                Assert.Equal(cancel, form.Visible);
+                Assert.Equal(cancel ? null : update, form.PendingUpdate);
+            }
+        });
+    }
+
+    [Fact]
     public void Categories_can_be_collapsed_with_the_keyboard()
     {
         using var workspace = new TempWorkspace();
@@ -270,6 +314,80 @@ public class PreviewInterfaceTests
 
             Press(grid, Keys.Enter);
             Assert.Equal(rows, grid.Rows.Count);
+        });
+    }
+
+    [Fact]
+    public void The_metadata_table_scrolls_with_its_own_bar()
+    {
+        using var workspace = new TempWorkspace();
+        string path = workspace.CreateText("nota.txt", "a");
+
+        RunInterface(() =>
+        {
+            using var form = OpenMainForm(path);
+            var grid = Find<DataGridView>(form, "dataGridViewMetadata");
+            WaitUntil(() => grid.Rows.Cast<DataGridViewRow>().Any(row => Equals(row.Cells[1].Value, "nota.txt")));
+            for (int i = 0; i < 100; i++) grid.Rows.Add("x", "y");
+            Application.DoEvents();
+
+            var bar = Assert.Single(grid.Parent!.Controls.OfType<UI.FlatScrollBar>());
+            Assert.True(bar.Visible);
+
+            // Arrastrar el tirador hasta abajo, volver arriba y pulsar el carril.
+            int top = grid.ColumnHeadersHeight + 10;
+            Mouse(bar, "OnMouseDown", top);
+            Mouse(bar, "OnMouseMove", bar.Height * 2);
+            Assert.True(grid.Rows[^1].Displayed);
+            Mouse(bar, "OnMouseMove", 0);
+            Assert.Equal(0, grid.FirstDisplayedScrollingRowIndex);
+            Mouse(bar, "OnMouseUp", 0);
+            Mouse(bar, "OnMouseDown", bar.Height - 10);
+            Assert.True(grid.FirstDisplayedScrollingRowIndex > 0);
+        });
+
+        static void Mouse(Control control, string method, int y) =>
+            typeof(Control).GetMethod(method, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                .Invoke(control, new object[] { new MouseEventArgs(MouseButtons.Left, 1, 5, y, 0) });
+    }
+
+    [Fact]
+    public void The_theme_changes_without_losing_the_loaded_files()
+    {
+        using var workspace = new TempWorkspace();
+        string[] paths = { workspace.CreateText("a.txt", "a"), workspace.CreateText("b.txt", "b") };
+
+        RunInterface(() =>
+        {
+            bool dark = Application.IsDarkModeEnabled;
+
+            try
+            {
+                using var form = OpenMainForm(paths);
+                var list = Find<ListView>(form, "listViewFiles");
+                var grid = Find<DataGridView>(form, "dataGridViewMetadata");
+                WaitUntil(() => list.Items.Count == 2 && grid.Rows.Count > 0);
+                int rows = grid.Rows.Count;
+                Color before = list.BackColor;
+
+                var toggle = form.MainMenuStrip!.Items["menuTheme"]!;
+                toggle.PerformClick();
+                Application.DoEvents();
+
+                Assert.Equal(!dark, Application.IsDarkModeEnabled);
+                Assert.NotEqual(before, list.BackColor);
+                Assert.Equal(2, list.Items.Count);
+                Assert.Equal("a.txt", Assert.Single(list.SelectedItems.Cast<ListViewItem>()).Text);
+                Assert.Equal(rows, grid.Rows.Count);
+
+                toggle.PerformClick();
+                Assert.Equal(dark, Application.IsDarkModeEnabled);
+                Assert.Equal(before, list.BackColor);
+            }
+            finally
+            {
+                Application.SetColorMode(SystemColorMode.Classic);
+            }
         });
     }
 

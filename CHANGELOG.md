@@ -3,6 +3,31 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); el proyecto sigue
 [versionado semántico](https://semver.org/lang/es/).
 
+## [2.4.0] - 2026-12-31
+
+### Cambiado
+- **Aspecto renovado** de la ventana principal y de los diálogos, a juego con HttpServer: azul noche o claro, tarjetas y
+  botones redondeados, iconos de una sola tinta y «Limpiar metadatos» destacado como acción principal.
+- El filtro de riesgo está ahora sobre la lista de archivos, y el de propiedades, sobre la tabla de metadatos.
+- Las listas desplegables tienen filas más altas, esquinas redondeadas y una marca en el valor elegido.
+- Las listas, la tabla de metadatos y la vista previa tienen las esquinas redondeadas.
+- En la tabla de metadatos, las categorías son bandas de lado a lado, los valores editables se marcan con un lápiz en
+  lugar de un fondo amarillo y la barra de desplazamiento es más fina y sigue los colores del tema.
+
+### Añadido
+- **Actualización desde el programa**: cuando hay una versión nueva, Ayuda → Buscar actualizaciones y el aviso de la barra
+  de estado ofrecen descargarla e instalarla. Se comprueba su hash antes de usarla y el programa se vuelve a abrir al
+  terminar. Funciona con la versión instalada y con el portable, que conserva el nombre de su archivo. La 2.3.0 y las
+  anteriores no lo tienen: esta versión hay que descargarla a mano.
+- **Botón para cambiar entre el tema claro y el oscuro**, a la derecha de la barra de menús. El cambio es inmediato y
+  conserva los archivos cargados; también el de Opciones se aplica ya sin reiniciar.
+
+### Corregido
+- En el tema oscuro, la lista mostraba líneas verticales azules, el filtro de riesgo cambiaba de aspecto al usarlo y los
+  iconos desactivados apenas se veían.
+- En la vista previa, los iconos de tipo de archivo (PDF, Word, ZIP, carpetas…) tenían el borde dentado y con puntos
+  blancos.
+
 ## [2.3.0] - 2026-12-30
 
 ### Cambiado

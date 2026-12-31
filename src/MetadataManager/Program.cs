@@ -26,6 +26,14 @@ namespace MetadataManager
             ApplicationConfiguration.Initialize();
             Palette.Apply(settings.Theme);
 
+            if (args.Length == 2 && args[0] == UpdateInstaller.ReplaceArgument)
+            {
+                FinishPortableUpdate(args[1]);
+                return;
+            }
+
+            PendingUpdate? update = null;
+
             try
             {
                 if (args.Length > 1 && args[0] == ExplorerMenu.CleanArgument)
@@ -41,12 +49,40 @@ namespace MetadataManager
                 }
 
                 RepairExplorerMenu(settings);
-                Application.Run(new MainForm(settings, args));
+
+                var form = new MainForm(settings, args);
+                Application.Run(form);
+                update = form.PendingUpdate;
             }
             finally
             {
                 // ExifTool queda abierto entre órdenes para no pagar su arranque cada vez.
                 ExifTool.Shutdown();
+            }
+
+            if (update is not null) RunUpdateStep(update.Start);
+        }
+
+        /// <summary>
+        /// Este proceso es la versión nueva recién descargada: ocupa el lugar de la anterior y la abre desde allí.
+        /// Si no lo consigue, se vuelve a abrir la anterior, que no se ha tocado.
+        /// </summary>
+        private static void FinishPortableUpdate(string target)
+        {
+            RunUpdateStep(() => UpdateInstaller.Replace(Application.ExecutablePath, target, TimeSpan.FromSeconds(30)));
+            RunUpdateStep(() => Process.Start(new ProcessStartInfo(target) { UseShellExecute = false })?.Dispose());
+        }
+
+        private static void RunUpdateStep(Action step)
+        {
+            try
+            {
+                step();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+            {
+                ErrorLog.Write(ex);
+                MessageBox.Show($"{Strings.UpdateInstallFailed}:\n\n{ex.Message}", Strings.TitleUpdates, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 

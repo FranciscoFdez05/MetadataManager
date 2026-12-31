@@ -22,6 +22,7 @@ namespace MetadataManager
             MinimumSize = new Size(520, 360);
             StartPosition = FormStartPosition.CenterParent;
             MinimizeBox = false;
+            FlatDialog.Attach(this);
             ShowInTaskbar = false;
 
             _files.Columns.Add(Strings.ColumnName, 220);
@@ -33,7 +34,7 @@ namespace MetadataManager
                 Tag = result,
                 ForeColor = result.Scope switch
                 {
-                    CleanScope.Complete => SystemColors.WindowText,
+                    CleanScope.Complete => Palette.Text,
                     CleanScope.Failed => Palette.Error,
                     _ => Palette.Warning
                 }
@@ -46,6 +47,8 @@ namespace MetadataManager
 
             _split.Panel1.Controls.Add(_files);
             _split.Panel2.Controls.Add(_changes);
+            RoundedCorners.Attach(_files);
+            RoundedCorners.Attach(_changes);
 
             var close = new Button { Text = Strings.ButtonClose, AutoSize = true, DialogResult = DialogResult.OK };
             AcceptButton = close;
@@ -81,7 +84,7 @@ namespace MetadataManager
                     .Select(change => new ListViewItem(new[] { change.Name, Shorten(change.Before), Shorten(change.After) }))
                     .ToArray());
 
-                if (result.Changes.Count == 0) _changes.Items.Add(new ListViewItem(Strings.NoChanges) { ForeColor = SystemColors.GrayText });
+                if (result.Changes.Count == 0) _changes.Items.Add(new ListViewItem(Strings.NoChanges) { ForeColor = Palette.SecondaryText });
             }
 
             _changes.EndUpdate();
@@ -90,15 +93,21 @@ namespace MetadataManager
         private static string Shorten(string? value) =>
             value is null ? "—" : value.Length <= MaxShownValue ? value : value[..MaxShownValue] + "…";
 
-        private static ListView CreateList(string name, string description) => new()
+        private static ListView CreateList(string name, string description)
         {
-            Name = name,
-            AccessibleName = description,
-            Dock = DockStyle.Fill,
-            View = View.Details,
-            FullRowSelect = true,
-            ShowItemToolTips = true,
-            HeaderStyle = ColumnHeaderStyle.Nonclickable
-        };
+            var list = new ListView
+            {
+                Name = name,
+                AccessibleName = description,
+                Dock = DockStyle.Fill,
+                View = View.Details,
+                FullRowSelect = true,
+                ShowItemToolTips = true,
+                HeaderStyle = ColumnHeaderStyle.Nonclickable
+            };
+
+            FlatList.Attach(list);
+            return list;
+        }
     }
 }

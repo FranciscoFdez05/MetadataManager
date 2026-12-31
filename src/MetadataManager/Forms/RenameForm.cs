@@ -1,5 +1,6 @@
 using MetadataManager.Resources;
 using MetadataManager.Services;
+using MetadataManager.UI;
 
 namespace MetadataManager
 {
@@ -31,7 +32,9 @@ namespace MetadataManager
             MinimumSize = new Size(480, 300);
             ShowInTaskbar = false;
             MinimizeBox = false;
+            FlatDialog.Attach(this);
 
+            FlatList.Attach(_list);
             _list.Columns.Add(Strings.RenameBefore);
             _list.Columns.Add(Strings.RenameAfter);
             _list.Resize += (_, _) => FitColumns();
@@ -57,8 +60,11 @@ namespace MetadataManager
             layout.Controls.Add(new Label { Text = Strings.RenamePattern, AutoSize = true, Anchor = AnchorStyles.Left }, 0, 0);
             layout.Controls.Add(_pattern, 1, 0);
             layout.Controls.Add(hint, 1, 1);
-            layout.Controls.Add(_list, 0, 2);
-            layout.SetColumnSpan(_list, 2);
+            var frame = new Panel { Dock = DockStyle.Fill };
+            frame.Controls.Add(_list);
+            RoundedCorners.Attach(_list);
+            layout.Controls.Add(frame, 0, 2);
+            layout.SetColumnSpan(frame, 2);
             layout.Controls.Add(buttons, 0, 3);
             layout.SetColumnSpan(buttons, 2);
             Controls.Add(layout);
@@ -93,7 +99,7 @@ namespace MetadataManager
                 Path.GetFileName(step.Source),
                 Path.GetFileName(step.Destination)
             })
-            { ForeColor = step.HasChanges ? SystemColors.WindowText : SystemColors.GrayText }).ToArray());
+            { ForeColor = step.HasChanges ? Palette.Text : Palette.DisabledText }).ToArray());
             _list.EndUpdate();
 
             _accept.Enabled = Pattern.Length > 0 && Plan.Any(step => step.HasChanges);

@@ -143,8 +143,17 @@ La edición de etiquetas EXIF y el borrado en formatos menos comunes requieren E
   <data name="FilterExport" xml:space="preserve">
     <value>CSV (*.csv)|*.csv|JSON (*.json)|*.json|Texto (*.txt)|*.txt</value>
   </data>
-  <data name="LabelFilter" xml:space="preserve">
-    <value>Filtrar:</value>
+  <data name="CardFiles" xml:space="preserve">
+    <value>Archivos</value>
+  </data>
+  <data name="CardPreview" xml:space="preserve">
+    <value>Vista previa</value>
+  </data>
+  <data name="CardMetadata" xml:space="preserve">
+    <value>Metadatos</value>
+  </data>
+  <data name="FilterPlaceholder" xml:space="preserve">
+    <value>Filtrar propiedades</value>
   </data>
   <data name="MenuLicenses" xml:space="preserve">
     <value>&amp;Licencias...</value>
@@ -288,7 +297,7 @@ La edición de etiquetas EXIF y el borrado en formatos menos comunes requieren E
     <value>Normalizar también las fechas del sistema de archivos</value>
   </data>
   <data name="OptionsRestart" xml:space="preserve">
-    <value>El idioma y el tema se aplican al reiniciar la aplicación.</value>
+    <value>El idioma se aplica al reiniciar la aplicación.</value>
   </data>
   <data name="OptionsShowThumbnail" xml:space="preserve">
     <value>Mostrar la vista previa del archivo</value>
@@ -730,11 +739,37 @@ Para generar su vista previa, Windows tiene que abrir el archivo con el controla
   <data name="UpdateFailed" xml:space="preserve">
     <value>No se ha podido consultar GitHub</value>
   </data>
+  <data name="UpdateInstallQuestion" xml:space="preserve">
+    <value>Hay una versión nueva: {0}. Tienes la {1}.
+
+¿Descargarla e instalarla ahora? El programa se cerrará y volverá a abrirse. Se vaciará la lista de archivos y no podrás deshacer los cambios de esta sesión.</value>
+  </data>
+  <data name="UpdateInstallFailed" xml:space="preserve">
+    <value>No se ha podido actualizar</value>
+  </data>
+  <data name="UpdateOpenPageQuestion" xml:space="preserve">
+    <value>¿Abrir la página de descarga?</value>
+  </data>
+  <data name="StatusUpdateDownloading" xml:space="preserve">
+    <value>Descargando la versión {0}…</value>
+  </data>
+  <data name="StatusUpdateCancelled" xml:space="preserve">
+    <value>Actualización cancelada.</value>
+  </data>
+  <data name="TipUpdateAvailable" xml:space="preserve">
+    <value>Descargar e instalar la versión nueva</value>
+  </data>
   <data name="StatusUpdateAvailable" xml:space="preserve">
     <value>Nueva versión: {0}</value>
   </data>
   <data name="OptionsTheme" xml:space="preserve">
     <value>Tema:</value>
+  </data>
+  <data name="ThemeUseLight" xml:space="preserve">
+    <value>Cambiar al tema claro</value>
+  </data>
+  <data name="ThemeUseDark" xml:space="preserve">
+    <value>Cambiar al tema oscuro</value>
   </data>
   <data name="OptionsThemeAuto" xml:space="preserve">
     <value>El de Windows</value>

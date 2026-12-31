@@ -20,7 +20,7 @@
   <!-- Metadatos del producto, compartidos por la aplicación y la librería. -->
   <PropertyGroup>
     <Product>MetadataManager</Product>
-    <Version>2.3.0</Version>
+    <Version>2.4.0</Version>
     <Authors>FranciscoFdez05</Authors>
     <Company>FranciscoFdez05</Company>
     <Copyright>© 2026 FranciscoFdez05</Copyright>

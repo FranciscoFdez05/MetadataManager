@@ -80,7 +80,7 @@ namespace MetadataManager.Services
 
         public bool WindowMaximized { get; set; }
 
-        public int SplitterDistance { get; set; } = 340;
+        public int SplitterDistance { get; set; } = 360;
 
         public string? LastFolder { get; set; }
 
